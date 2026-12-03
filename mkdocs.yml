@@ -1,0 +1,174 @@
+site_name: DevOps in 6 Months
+site_description: A 26-week plan from .NET pipeline developer to DevOps / SRE engineer.
+site_url: https://bartvanhoey.github.io/DevOpsInSixMonths/
+repo_url: https://github.com/bartvanhoey/DevOpsInSixMonths
+repo_name: bartvanhoey/DevOpsInSixMonths
+edit_uri: edit/main/
+
+# Build from the Markdown files where they are, at the repo root (mkdocs-same-dir).
+docs_dir: .
+site_dir: site
+
+exclude_docs: |
+  /site/
+  /venv/
+  /.venv/
+  /requirements.txt
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - navigation.footer
+    - search.highlight
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+
+plugins:
+  - same-dir
+  - search
+  - open-in-new-tab
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds:
+          case: lower
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.tasklist:
+      custom_checkbox: true
+
+validation:
+  links:
+    unrecognized_links: warn
+    anchors: warn
+
+nav:
+  - Overview: README.md
+  - Cheat sheet: cheatsheet.md
+  - "Phase 1: Foundations for DevOps and SRE":
+    - "Week 1 - The DevOps and SRE mindset, your lab and a DORA baseline":
+      - Study guide: weeks/week-01/week-01-devops-and-sre-mindset-lab-and-dora-baseline.md
+      - Exercises: weeks/week-01/week-01-exercises.md
+      - My notes: weeks/week-01/week-01-notes.md
+    - "Week 2 - Pipelines as code":
+      - Study guide: weeks/week-02/week-02-pipelines-as-code.md
+      - Exercises: weeks/week-02/week-02-exercises.md
+      - My notes: weeks/week-02/week-02-notes.md
+    - "Week 3 - Linux performance for SRE":
+      - Study guide: weeks/week-03/week-03-linux-performance-for-sre.md
+      - Exercises: weeks/week-03/week-03-exercises.md
+      - My notes: weeks/week-03/week-03-notes.md
+    - "Week 4 - Linux internals for containers":
+      - Study guide: weeks/week-04/week-04-linux-internals-for-containers.md
+      - Exercises: weeks/week-04/week-04-exercises.md
+      - My notes: weeks/week-04/week-04-notes.md
+  - "Phase 2: Containers and Kubernetes":
+    - "Week 5 - Container images done right":
+      - Study guide: weeks/week-05/week-05-container-images-done-right.md
+      - Exercises: weeks/week-05/week-05-exercises.md
+      - My notes: weeks/week-05/week-05-notes.md
+    - "Week 6 - k3s and the Kubernetes basics":
+      - Study guide: weeks/week-06/week-06-k3s-and-the-kubernetes-basics.md
+      - Exercises: weeks/week-06/week-06-exercises.md
+      - My notes: weeks/week-06/week-06-notes.md
+    - "Week 7 - Services, Ingress and configuration":
+      - Study guide: weeks/week-07/week-07-services-ingress-and-config.md
+      - Exercises: weeks/week-07/week-07-exercises.md
+      - My notes: weeks/week-07/week-07-notes.md
+    - "Week 8 - Probes, resources and scheduling":
+      - Study guide: weeks/week-08/week-08-probes-resources-and-scheduling.md
+      - Exercises: weeks/week-08/week-08-exercises.md
+      - My notes: weeks/week-08/week-08-notes.md
+    - "Week 9 - Storage and stateful workloads":
+      - Study guide: weeks/week-09/week-09-storage-and-stateful-workloads.md
+      - Exercises: weeks/week-09/week-09-exercises.md
+      - My notes: weeks/week-09/week-09-notes.md
+    - "Week 10 - Helm, Kustomize and troubleshooting":
+      - Study guide: weeks/week-10/week-10-helm-kustomize-and-troubleshooting.md
+      - Exercises: weeks/week-10/week-10-exercises.md
+      - My notes: weeks/week-10/week-10-notes.md
+  - "Phase 3: Infrastructure as code and GitOps":
+    - "Week 11 - Terraform I":
+      - Study guide: weeks/week-11/week-11-terraform-i.md
+      - Exercises: weeks/week-11/week-11-exercises.md
+      - My notes: weeks/week-11/week-11-notes.md
+    - "Week 12 - Terraform II: modules, state and pipelines":
+      - Study guide: weeks/week-12/week-12-terraform-ii-modules-state-and-pipelines.md
+      - Exercises: weeks/week-12/week-12-exercises.md
+      - My notes: weeks/week-12/week-12-notes.md
+    - "Week 13 - cloud-init, Packer and golden images":
+      - Study guide: weeks/week-13/week-13-cloud-init-packer-and-golden-images.md
+      - Exercises: weeks/week-13/week-13-exercises.md
+      - My notes: weeks/week-13/week-13-notes.md
+    - "Week 14 - GitOps with Argo CD":
+      - Study guide: weeks/week-14/week-14-gitops-with-argo-cd.md
+      - Exercises: weeks/week-14/week-14-exercises.md
+      - My notes: weeks/week-14/week-14-notes.md
+    - "Week 15 - Secrets and supply-chain security":
+      - Study guide: weeks/week-15/week-15-secrets-and-supply-chain-security.md
+      - Exercises: weeks/week-15/week-15-exercises.md
+      - My notes: weeks/week-15/week-15-notes.md
+    - "Week 16 - Pipeline to cluster":
+      - Study guide: weeks/week-16/week-16-pipeline-to-cluster.md
+      - Exercises: weeks/week-16/week-16-exercises.md
+      - My notes: weeks/week-16/week-16-notes.md
+  - "Phase 4: Observability":
+    - "Week 17 - Metrics with Prometheus":
+      - Study guide: weeks/week-17/week-17-metrics-with-prometheus.md
+      - Exercises: weeks/week-17/week-17-exercises.md
+      - My notes: weeks/week-17/week-17-notes.md
+    - "Week 18 - Grafana and the golden signals":
+      - Study guide: weeks/week-18/week-18-grafana-and-the-golden-signals.md
+      - Exercises: weeks/week-18/week-18-exercises.md
+      - My notes: weeks/week-18/week-18-notes.md
+    - "Week 19 - OpenTelemetry for .NET":
+      - Study guide: weeks/week-19/week-19-opentelemetry-for-dotnet.md
+      - Exercises: weeks/week-19/week-19-exercises.md
+      - My notes: weeks/week-19/week-19-notes.md
+    - "Week 20 - Logs with Loki":
+      - Study guide: weeks/week-20/week-20-logs-with-loki.md
+      - Exercises: weeks/week-20/week-20-exercises.md
+      - My notes: weeks/week-20/week-20-notes.md
+    - "Week 21 - Alerting that matters":
+      - Study guide: weeks/week-21/week-21-alerting-that-matters.md
+      - Exercises: weeks/week-21/week-21-exercises.md
+      - My notes: weeks/week-21/week-21-notes.md
+  - "Phase 5: SRE practice":
+    - "Week 22 - SLIs, SLOs and error budgets":
+      - Study guide: weeks/week-22/week-22-slis-slos-and-error-budgets.md
+      - Exercises: weeks/week-22/week-22-exercises.md
+      - My notes: weeks/week-22/week-22-notes.md
+    - "Week 23 - Incident response and postmortems":
+      - Study guide: weeks/week-23/week-23-incident-response-and-postmortems.md
+      - Exercises: weeks/week-23/week-23-exercises.md
+      - My notes: weeks/week-23/week-23-notes.md
+    - "Week 24 - Release safety":
+      - Study guide: weeks/week-24/week-24-release-safety.md
+      - Exercises: weeks/week-24/week-24-exercises.md
+      - My notes: weeks/week-24/week-24-notes.md
+    - "Week 25 - Chaos, backups and capacity":
+      - Study guide: weeks/week-25/week-25-chaos-backups-and-capacity.md
+      - Exercises: weeks/week-25/week-25-exercises.md
+      - My notes: weeks/week-25/week-25-notes.md
+    - "Week 26 - Capstone and review":
+      - Study guide: weeks/week-26/week-26-capstone-and-review.md
+      - Exercises: weeks/week-26/week-26-exercises.md
+      - My notes: weeks/week-26/week-26-notes.md
