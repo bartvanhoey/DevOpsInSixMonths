@@ -9,6 +9,10 @@ edit_uri: edit/main/
 docs_dir: .
 site_dir: site
 
+# Drops the README's "Read it as a website" line from the site's home page.
+hooks:
+  - .mkdocs/hooks.py
+
 exclude_docs: |
   /site/
   /venv/
