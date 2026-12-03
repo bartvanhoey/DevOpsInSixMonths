@@ -1,0 +1,29 @@
+name: Docs checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  markdownlint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Lint Markdown
+        run: npx --yes markdownlint-cli2 "README.md" "cheatsheet.md" "weeks/**/*.md"
+
+  link-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check links
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: --include-fragments --no-progress --max-retries 3 --accept "200..=299,403,429" --user-agent "Mozilla/5.0" "README.md" "cheatsheet.md" "weeks/**/*.md"
+          fail: true
