@@ -1,5 +1,7 @@
 # DevOps in 6 Months
 
+**Read it as a website, with a sidebar for all 26 weeks:** [bartvanhoey.github.io/DevOpsInSixMonths](https://bartvanhoey.github.io/DevOpsInSixMonths/)
+
 A 26-week plan for a .NET developer who builds CI/CD pipelines and wants to become a DevOps / SRE engineer with a strong focus on Linux: from "I maintain pipelines" to "I run, automate and reliably operate systems".
 
 This repo is the second step after [LinuxInSixMonths](https://github.com/bartvanhoey/LinuxInSixMonths). That plan teaches the Linux server skills (shell, systemd, hardening, nginx/TLS, Bash, Docker, Ansible, basic monitoring). This plan builds the platform and reliability layer on top: Kubernetes, infrastructure as code, GitOps, observability and SRE practice. Everything runs on and is debugged from Linux.
