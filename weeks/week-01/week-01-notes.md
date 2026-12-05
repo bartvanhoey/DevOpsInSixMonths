@@ -14,7 +14,9 @@ My reading notes on the Google SRE book are in [week-01-google-sre.md](week-01-g
 
 > Pi 5 with Ubuntu Server, hardened.
 
-_Commands, results, what surprised me._
+**Status:** Done. The Pi runs Ubuntu Server 26.10 at 192.168.0.194, with key-only SSH, unattended upgrades and a firewall that allows only SSH. All "Done when" checks pass. Known risk: 26.10 is not an LTS release.
+
+The full write-up, with every command, its output and why it is needed, is in [week-01-setup-raspberry-pi5.md](week-01-setup-raspberry-pi5.md).
 
 ### Exercise 2
 
