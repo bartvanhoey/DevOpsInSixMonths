@@ -29,7 +29,7 @@ sudo mkdir -p /etc/rancher/k3s
 sudo tee /etc/rancher/k3s/config.yaml <<'CFG'
 tls-san:
   - <pi-ip>
-  - pi-lab
+  - ubuntu-pi5
 CFG
 # install: follow the k3s quick start (official install script), then:
 sudo systemctl status k3s --no-pager
@@ -38,10 +38,10 @@ sudo k3s kubectl get pods -A
 
 # copy to WSL2 (run on WSL2)
 mkdir -p ~/.kube
-ssh pi-lab 'sudo cat /etc/rancher/k3s/k3s.yaml' > ~/.kube/pi-lab.yaml
-sed -i 's|https://127.0.0.1:6443|https://<pi-ip>:6443|' ~/.kube/pi-lab.yaml
-chmod 600 ~/.kube/pi-lab.yaml
-export KUBECONFIG=~/.kube/pi-lab.yaml
+ssh ubuntu-pi5 'sudo cat /etc/rancher/k3s/k3s.yaml' > ~/.kube/ubuntu-pi5.yaml
+sed -i 's|https://127.0.0.1:6443|https://<pi-ip>:6443|' ~/.kube/ubuntu-pi5.yaml
+chmod 600 ~/.kube/ubuntu-pi5.yaml
+export KUBECONFIG=~/.kube/ubuntu-pi5.yaml
 kubectl get nodes
 ```
 
