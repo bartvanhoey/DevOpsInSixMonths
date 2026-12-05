@@ -143,7 +143,7 @@ HCLOUD_TOKEN=... packer build .
 ```bash
 cloud-init status --wait
 ansible-playbook -i ansible/inventory.yml ansible/pi/site.yml
-scp ADMIN@pi-lab:/etc/rancher/k3s/k3s.yaml ./kubeconfig-pi   # kubeconfig; adjust server address
+scp ADMIN@ubuntu-pi5:/etc/rancher/k3s/k3s.yaml ./kubeconfig-pi   # kubeconfig; adjust server address
 KUBECONFIG=./kubeconfig-pi kubectl get nodes -o wide
 ```
 

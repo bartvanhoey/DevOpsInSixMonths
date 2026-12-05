@@ -16,7 +16,7 @@ Do each task yourself first. Every task has a **Done when** check and hints. The
 
 **Task:**
 
-1. Flash Ubuntu Server (64-bit, LTS) for Raspberry Pi to the SD card with Raspberry Pi Imager. In the imager settings set the hostname (for example `pi-lab`), a user, your SSH public key, and disable password login.
+1. Flash Ubuntu Server (64-bit, LTS) for Raspberry Pi to the SD card with Raspberry Pi Imager. In the imager settings set the hostname (for example `ubuntu-pi5`), a user, your SSH public key, and disable password login.
 2. Boot it, give it a fixed IP (DHCP reservation on your router), and log in from WSL2 with `ssh`.
 3. Harden it with your LinuxInSixMonths week 9 checklist: unattended upgrades, `ufw` (allow only SSH for now), no root login, no password login.
 4. Record the facts below in your notes.
@@ -33,13 +33,13 @@ cloud-init status         # expect "status: done"
 
 **Done when:**
 
-- `ssh pi-lab` works with your key and `ssh -o PubkeyAuthentication=no pi-lab` is refused.
+- `ssh ubuntu-pi5` works with your key and `ssh -o PubkeyAuthentication=no ubuntu-pi5` is refused.
 - `sudo ufw status` shows it active with only SSH allowed.
 - The seven commands above are in your notes with their output.
 
 **Hints:**
 
-- Add `pi-lab` to `~/.ssh/config` with `HostName`, `User` and `IdentityFile`.
+- Add `ubuntu-pi5` to `~/.ssh/config` with `HostName`, `User` and `IdentityFile`.
 - If cgroups are not v2, check the Ubuntu release you flashed; current Ubuntu releases use v2 by default.
 - `sudo unattended-upgrade --dry-run -d` tests the upgrade config without installing anything.
 
