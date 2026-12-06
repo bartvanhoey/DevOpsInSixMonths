@@ -103,7 +103,7 @@
 
 ## Deliverable
 
-In `platform-lab`: `k8s/postgres/` (StatefulSet, Services, Secret template, backup CronJob), the Blazor app using it through a connection string from a Secret, and `runbooks/postgres-restore.md` with a documented and tested restore, including the measured restore time and where the off-cluster copy lives.
+In `devops-platform-lab`: `k8s/postgres/` (StatefulSet, Services, Secret template, backup CronJob), the Blazor app using it through a connection string from a Secret, and `runbooks/postgres-restore.md` with a documented and tested restore, including the measured restore time and where the off-cluster copy lives.
 
 ## What you should be able to explain at the end of the week
 

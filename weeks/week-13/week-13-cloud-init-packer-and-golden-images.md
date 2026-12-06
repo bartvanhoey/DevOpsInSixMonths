@@ -108,7 +108,7 @@ sudo less /var/log/cloud-init-output.log   # output of runcmd scripts
 
 ## Deliverable
 
-A runbook `runbooks/rebuild-from-scratch.md` in `platform-lab` that rebuilds the Pi (or a fresh VPS) with cloud-init and Ansible, k3s included, as one command sequence, plus the cloud-init file(s) and playbook it uses, and a measured rebuild time.
+A runbook `runbooks/rebuild-from-scratch.md` in `devops-platform-lab` that rebuilds the Pi (or a fresh VPS) with cloud-init and Ansible, k3s included, as one command sequence, plus the cloud-init file(s) and playbook it uses, and a measured rebuild time.
 
 ## What you should be able to explain at the end of the week
 

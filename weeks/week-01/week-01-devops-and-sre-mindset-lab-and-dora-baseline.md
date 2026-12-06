@@ -44,7 +44,7 @@
 - **Hardening:** apply what you did in LinuxInSixMonths week 9 (SSH keys, `ufw`, unattended upgrades). Use the same checklist; do not skip it because "it is only a lab".
 - **VPS:** create it later (week 11, with Terraform). For now only create the account and an API token and keep them in a password manager, never in Git.
 - **Tools in WSL2:** `kubectl`, `helm`, `terraform` or `tofu`, `ansible`, `jq`, `yq`, `shellcheck`, `az`. Install them one at a time and record the exact versions; you will pin them in week 12.
-- **The lab repo:** one Git repo for everything you build (`platform-lab`). A simple layout is `terraform/`, `ansible/`, `k8s/`, `apps/`, `observability/`, `runbooks/`, `docs/`.
+- **The lab repo:** one Git repo for everything you build (`devops-platform-lab`). A simple layout is `terraform/`, `ansible/`, `k8s/`, `apps/`, `observability/`, `runbooks/`, `docs/`.
 
 **Write down:** the Pi's IP, OS version (`lsb_release -a`), kernel (`uname -r`) and architecture (`uname -m`: expect `aarch64`).
 
@@ -79,7 +79,7 @@ DORA's four key metrics measure software delivery performance:
 
 ## Deliverable
 
-A `platform-lab` repo with a baseline report (`docs/baseline.md`): lab inventory, DORA numbers for one service, a service inventory and a top-3 toil list.
+A `devops-platform-lab` repo with a baseline report (`docs/baseline.md`): lab inventory, DORA numbers for one service, a service inventory and a top-3 toil list.
 
 ## What you should be able to explain at the end of the week
 

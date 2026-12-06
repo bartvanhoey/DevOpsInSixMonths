@@ -157,7 +157,7 @@ curl -sI https://<app-host>/ | head -n 1
 **Task:**
 
 1. Write `docs/what-next.md`: certification choice with reasons (CKA/CKAD, AZ-400, LFCS; check the current curriculum of the one you pick), one thing to propose at work with the numbers behind it, one platform-engineering idea (a golden path template) and one idea for careful AI-assisted operations.
-2. Rewrite the `platform-lab` README as a portfolio page: what it is, an architecture overview, how to rebuild (link to `runbooks/rebuild.md`), measured results (rebuild time, DORA before and after, SLO), and links to the SLO document, postmortems and chaos write-ups.
+2. Rewrite the `devops-platform-lab` README as a portfolio page: what it is, an architecture overview, how to rebuild (link to `runbooks/rebuild.md`), measured results (rebuild time, DORA before and after, SLO), and links to the SLO document, postmortems and chaos write-ups.
 3. Check that no secrets, tokens, private host names or employer information are in the repo.
 4. Open the [final self-check in the README](../../README.md#final-self-check-what-i-can-do-after-26-weeks) and tick every item you can honestly do. For items you cannot, write a one-line plan.
 5. Tick the **Done** box in the week file, add the last entry to the ops journal and push the repo.

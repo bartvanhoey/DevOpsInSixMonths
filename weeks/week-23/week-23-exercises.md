@@ -170,7 +170,7 @@ A wrong database host is committed to the GitOps repo, so Argo CD rolls out a ve
 ```bash
 #!/usr/bin/env bash
 set -euo pipefail
-GITOPS_REPO=~/src/platform-lab         # local clone of the GitOps repo
+GITOPS_REPO=~/src/devops-platform-lab         # local clone of the GitOps repo
 VALUES_FILE=k8s/blazor-app/values.yaml # the file that holds the DB host setting
 # Inject: change the DB host to a name that does not resolve
 cd "$GITOPS_REPO"

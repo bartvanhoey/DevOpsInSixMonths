@@ -100,7 +100,7 @@
 
 ## Deliverable
 
-In `platform-lab`: `terraform/hetzner-vps/` with code that creates a hardened VPS (SSH key, firewall, cloud-init hardening) and destroys it again, with outputs for the IP, a `.gitignore` that keeps state and secrets out of Git, a committed `.terraform.lock.hcl`, and a README with the commands, the cost note and the destroy-after-use rule.
+In `devops-platform-lab`: `terraform/hetzner-vps/` with code that creates a hardened VPS (SSH key, firewall, cloud-init hardening) and destroys it again, with outputs for the IP, a `.gitignore` that keeps state and secrets out of Git, a committed `.terraform.lock.hcl`, and a README with the commands, the cost note and the destroy-after-use rule.
 
 ## What you should be able to explain at the end of the week
 

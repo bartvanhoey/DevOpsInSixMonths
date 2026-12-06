@@ -22,6 +22,8 @@ The full write-up, with every command, its output and why it is needed, is in [w
 
 > Tools in WSL2 and the lab repo.
 
+The full write-up, with every command, its output and why it is needed, is in [week-01-setup-wsl2-tools.md](week-01-setup-wsl2-tools.md).
+
 **Why the tools go in WSL2, not on the Pi**
 
 WSL2 is my workstation: the place I run commands from. The Pi is a target those commands act on. The plan's lab table says the same: WSL2 is for "kubectl, helm, terraform, ansible, git, all CLIs", and the Pi only runs k3s.
@@ -41,7 +43,7 @@ Why not on the Pi:
 - **Servers should be replaceable.** In week 13 I rebuild the Pi from Git with cloud-init and Ansible. Anything installed on it by hand is gone after a rebuild, and the tools would disappear with it. The workstation is the stable part.
 - **This is how production works.** You don't log into production servers to run Helm or Terraform. You run them from a workstation or a pipeline. The fewer tools on a server, the less there is to patch and attack.
 - **The Pi has little to spare.** It has 8 GB of RAM and an SD card, and k3s plus the observability stack later on will need all of it.
-- **My editor is in WSL2.** The manifests, Terraform files and playbooks live in `platform-lab` in WSL2, so the tools that read them belong there too.
+- **My editor is in WSL2.** The manifests, Terraform files and playbooks live in `devops-platform-lab` in WSL2, so the tools that read them belong there too.
 
 One exception in week 6: k3s comes with its own built-in kubectl. On the Pi, `sudo k3s kubectl get nodes` works without installing anything. It's handy for a quick check while logged in. Day to day, I use the `kubectl` in WSL2.
 

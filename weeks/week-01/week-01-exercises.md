@@ -50,10 +50,10 @@ cloud-init status         # expect "status: done"
 **Task:**
 
 1. Install these in WSL2, one by one: `kubectl`, `helm`, `terraform` (or `tofu`), `ansible`, `jq`, `yq`, `shellcheck`, `az`. Use each project's official install instructions for current versions.
-2. Create the repo `platform-lab` with this layout and a short README that says what each folder is for:
+2. Create the repo `devops-platform-lab` with this layout and a short README that says what each folder is for:
 
    ```text
-   platform-lab/
+   devops-platform-lab/
    ├── terraform/
    ├── ansible/
    ├── k8s/
@@ -68,7 +68,7 @@ cloud-init status         # expect "status: done"
 **Done when:**
 
 - Every tool prints a version.
-- `git log` in `platform-lab` shows at least one commit, and `git status` is clean.
+- `git log` in `devops-platform-lab` shows at least one commit, and `git status` is clean.
 
 **Hints:**
 

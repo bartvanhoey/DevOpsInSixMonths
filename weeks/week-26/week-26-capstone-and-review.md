@@ -102,7 +102,7 @@ Write a short, specific plan:
 
 ### Portfolio README
 
-Make the `platform-lab` repo readable to a stranger: what it is, an architecture diagram or list, how to rebuild it (link to `runbooks/rebuild.md`), what you measured (rebuild time, DORA before and after, SLO), and links to the postmortems and write-ups. Do not include secrets, internal host names or anything from your employer's systems.
+Make the `devops-platform-lab` repo readable to a stranger: what it is, an architecture diagram or list, how to rebuild it (link to `runbooks/rebuild.md`), what you measured (rebuild time, DORA before and after, SLO), and links to the postmortems and write-ups. Do not include secrets, internal host names or anything from your employer's systems.
 
 ### Where to go next
 
@@ -114,7 +114,7 @@ Make the `platform-lab` repo readable to a stranger: what it is, an architecture
 
 ## Deliverable
 
-The `platform-lab` rebuilt from zero with a measured rebuild time, a before/after DORA comparison against `docs/baseline.md`, and a final review document (the postmortem-style review, the SLO review and the next-steps plan), plus the portfolio README.
+The `devops-platform-lab` rebuilt from zero with a measured rebuild time, a before/after DORA comparison against `docs/baseline.md`, and a final review document (the postmortem-style review, the SLO review and the next-steps plan), plus the portfolio README.
 
 ## What you should be able to explain at the end of the week
 
