@@ -222,7 +222,7 @@ az version
 
 ## 3. Create the `devops-platform-lab` repo
 
-_Command, output, why._
+The full write-up, with every command, its output and why it is needed, is in [week-01-setup-devops-platform-lab.md](week-01-setup-devops-platform-lab.md).
 
 ## 4. Record the tool versions in `docs/tool-versions.md`
 
