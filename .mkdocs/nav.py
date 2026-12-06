@@ -8,6 +8,7 @@ entry per week linked under it. Each week lists, when the file exists:
 - Exercises: week-NN-exercises.md
 - My notes: week-NN-notes.md
 - every other .md file in the week folder, titled by its first "# " heading
+  without a leading "Week N - "
 
 So adding a page to a week folder, or a week to the README, needs no change
 to mkdocs.yml.
@@ -18,12 +19,15 @@ from pathlib import Path
 
 PHASE = re.compile(r"^### (Phase \d+: .+?)\s*$")
 WEEK = re.compile(r"^- \[(Week \d+ - [^\]]+)\]\((weeks/week-(\d+)/[^)]+\.md)\)")
+# The week section already says which week it is, so the sidebar drops this
+# prefix from a page's heading; the page itself keeps it.
+WEEK_PREFIX = re.compile(r"^Week \d+ - ")
 
 
 def _title(path):
     for line in path.read_text(encoding="utf-8").splitlines():
         if line.startswith("# "):
-            return line[2:].strip()
+            return WEEK_PREFIX.sub("", line[2:].strip())
     return path.stem
 
 
