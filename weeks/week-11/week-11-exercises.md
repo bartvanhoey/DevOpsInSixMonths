@@ -209,7 +209,7 @@ resource "hcloud_firewall" "ssh" {
 - If the provider rejects your SSH key, it may already exist in the project (keys must be unique); delete the old one in the console or use a different name.
 - **Local-VM alternative:** without a VPS, do steps 1 to 5 as a reading exercise against the docs and keep the code unapplied; then run Multipass instead: `multipass launch --name tf-lab --cloud-init <file>` for the hardening in Exercise 5, `multipass delete --purge tf-lab` for the destroy. You lose the API workflow but keep the code review habit.
 
-**Stretch:** add `hcloud_server` labels (for example `project=platform-lab`) through a `local.common_labels` map, so that you can find leftovers in the console by label.
+**Stretch:** add `hcloud_server` labels (for example `project=devops-platform-lab`) through a `local.common_labels` map, so that you can find leftovers in the console by label.
 
 ## Exercise 5: The hardened VPS, outputs and a destroy/recreate cycle
 

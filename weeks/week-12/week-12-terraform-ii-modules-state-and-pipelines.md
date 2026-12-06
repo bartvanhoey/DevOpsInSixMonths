@@ -116,7 +116,7 @@ moved {
 
 ## Deliverable
 
-In `platform-lab`: a Terraform module for the VPS (`terraform/modules/vps`), an environment directory using it with remote state and a committed lock file, and an Azure DevOps pipeline with plan on pull request and an apply gated by an environment approval. Include a short `terraform/README.md` describing the layout and how to run it.
+In `devops-platform-lab`: a Terraform module for the VPS (`terraform/modules/vps`), an environment directory using it with remote state and a committed lock file, and an Azure DevOps pipeline with plan on pull request and an apply gated by an environment approval. Include a short `terraform/README.md` describing the layout and how to run it.
 
 ## What you should be able to explain at the end of the week
 

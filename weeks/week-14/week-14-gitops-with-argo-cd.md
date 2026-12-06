@@ -61,7 +61,7 @@
   - Config changes (a new image tag, a replica count) do not trigger application builds.
   - Different access control: developers write code, a pipeline or reviewers write config.
   - A clean audit trail of what was deployed. Cost: two repos to keep in sync, which week 16 automates.
-- For the lab you may start with a folder in `platform-lab` (for example `k8s/`) and split later.
+- For the lab you may start with a folder in `devops-platform-lab` (for example `k8s/`) and split later.
 
 **Write down:** the commands you used to cause drift, what Argo CD did, and the git commands you used to roll back.
 

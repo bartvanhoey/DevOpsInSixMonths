@@ -105,7 +105,7 @@
 
 ## Deliverable
 
-In `platform-lab`: `k8s/blazor/` updated with probes mapped to `/health/live` and `/health/ready`, requests and limits, an HPA, a PDB, a `preStop` and grace period, and a script `scripts/rollout-test.sh` plus its output showing zero failed requests during a rolling update.
+In `devops-platform-lab`: `k8s/blazor/` updated with probes mapped to `/health/live` and `/health/ready`, requests and limits, an HPA, a PDB, a `preStop` and grace period, and a script `scripts/rollout-test.sh` plus its output showing zero failed requests during a rolling update.
 
 ## What you should be able to explain at the end of the week
 

@@ -104,7 +104,7 @@
 
 ## Deliverable
 
-In the `platform-lab` repo, `k8s/blazor/` with manifests that make the Blazor app reachable at `https://<hostname>` through Traefik with a certificate from cert-manager (staging or local CA), with settings from a ConfigMap and a Secret, plus a short README with the apply order and the DNS setup.
+In the `devops-platform-lab` repo, `k8s/blazor/` with manifests that make the Blazor app reachable at `https://<hostname>` through Traefik with a certificate from cert-manager (staging or local CA), with settings from a ConfigMap and a Secret, plus a short README with the apply order and the DNS setup.
 
 ## What you should be able to explain at the end of the week
 
