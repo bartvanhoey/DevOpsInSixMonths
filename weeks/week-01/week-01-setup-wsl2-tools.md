@@ -226,13 +226,115 @@ The full write-up, with every command, its output and why it is needed, is in [w
 
 ## 4. Record the tool versions in `docs/tool-versions.md`
 
-_Command, output, why._
+````bash
+cd ~/src/MyGitHubRepos/devops-platform-lab
+{
+  echo "# Tool versions"
+  echo
+  echo "Recorded on $(date +%F) in WSL2."
+  echo
+  echo '```'
+  kubectl version --client
+  echo "helm $(helm version --short)"
+  terraform version
+  PYTHONWARNINGS=ignore ansible --version | head -1
+  jq --version
+  yq --version
+  echo "shellcheck $(shellcheck --version | grep '^version')"
+  az version
+  echo '```'
+} > docs/tool-versions.md 2>&1
+cat docs/tool-versions.md
+git add docs/tool-versions.md
+git commit -m "Record tool versions"
+````
+
+**Output:**
+
+````markdown
+# Tool versions
+
+Recorded on 2026-12-06 in WSL2.
+
+```
+Client Version: v1.37.3
+Kustomize Version: v5.8.1
+helm v4.3.2+g8346aaa
+Terraform v1.17.3
+on linux_amd64
+ansible [core 2.22.1]
+jq-1.8.1
+yq (https://github.com/mikefarah/yq/) version v4.54.3
+shellcheck version: 0.11.0
+{
+  "azure-cli": "2.94.0",
+  "azure-cli-core": "2.94.0",
+  "azure-cli-telemetry": "1.1.0",
+  "extensions": {}
+}
+```
+````
+
+**Why:**
+
+- Step 3 of Exercise 2 asks for a `docs/tool-versions.md` with the output of each tool's version command. It goes in the `devops-platform-lab` repo, in the `docs/` folder for reports and records.
+- It's a dated record of my toolchain. When a chart, provider or playbook breaks later, I can see which versions I started with, and `git log docs/tool-versions.md` shows when they changed.
+- The commands between `{` and `}` run as a group, and their output goes into one file in one redirect. `2>&1` also sends errors to the file, so a missing tool shows up there instead of disappearing.
+- The `` echo '```' `` lines wrap the output in a code block, so it keeps its layout on GitHub.
+- `head -1` and `grep '^version'` keep only the version line of `ansible` and `shellcheck`, which print several lines. `helm version --short` drops the build details.
+- `head -1` only sees stdout. Ansible also prints a `CryptographyDeprecationWarning` about DSA keys on stderr, which `2>&1` would put in the file. It comes from the `cryptography` library Ansible uses and is harmless. `PYTHONWARNINGS=ignore` in front of the command turns off Python warnings for that one command, while a real error, such as `command not found`, still reaches the file.
+- `helm` and `shellcheck` don't print their own name, so `echo` puts it in front. `$( )` runs the command inside it and puts its output in its place, so `echo "helm $(helm version --short)"` prints `helm v4.x.x`. If a tool is missing, its `command not found` error still goes to the file through `2>&1`.
+- `cat` shows the file, so I can check that every tool printed a version before I commit it. That's also the first "Done when" check below.
 
 ## 5. Check "Done when"
 
-- [ ] Every tool prints a version.
-- [ ] `git log` in `devops-platform-lab` shows at least one commit, and `git status` is clean.
+- [x] Every tool prints a version.
+- [x] `git log` in `devops-platform-lab` shows at least one commit, and `git status` is clean.
 
 ## Stretch: `scripts/check-tools.sh`
 
-_Command, output, why._
+```bash
+cd ~/src/MyGitHubRepos/devops-platform-lab
+mkdir -p scripts
+cat > scripts/check-tools.sh <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+
+tools=(kubectl helm terraform ansible jq yq shellcheck az)
+missing=0
+
+for tool in "${tools[@]}"; do
+  if command -v "$tool" > /dev/null; then
+    echo "OK       $tool"
+  else
+    echo "MISSING  $tool"
+    missing=$((missing + 1))
+  fi
+done
+
+if [ "$missing" -gt 0 ]; then
+  echo "$missing tool(s) missing"
+  exit 1
+fi
+echo "All tools present"
+EOF
+chmod +x scripts/check-tools.sh
+./scripts/check-tools.sh; echo "exit code: $?"
+shellcheck scripts/check-tools.sh
+git add scripts/check-tools.sh
+git commit -m "Add check-tools script"
+```
+
+**Output:**
+
+_Paste here._
+
+**Why:**
+
+- The stretch goal of Exercise 2 asks for a script that exits non-zero when a tool is missing, written with `set -euo pipefail` and checked with `shellcheck`. It turns the "Every tool prints a version" check into something I can rerun after a reinstall, on a new laptop, or later in a pipeline.
+- `set -euo pipefail` is bash's strict mode. `-e` stops the script at the first failing command, `-u` makes an unset variable an error, and `-o pipefail` makes a pipeline fail when any command in it fails, not only the last one.
+- `command -v` prints where a command is found and fails if it isn't. It runs inside an `if`, so with `set -e` a missing tool doesn't stop the script. The loop checks every tool, and only then does the script decide the exit code.
+- The exit code is what scripts and pipelines look at: `0` means success, anything else means failure. `exit 1` when something is missing makes the failure visible to them, not only to me reading the screen. `echo "exit code: $?"` shows the code of the command just run.
+- `chmod +x` makes the script executable, and the `#!/usr/bin/env bash` line on top tells Linux to run it with bash.
+- `shellcheck` prints nothing when it finds no problems. To test the failure path, I add a fake tool such as `nosuchtool` to the list: the script must print `MISSING  nosuchtool` and `exit code: 1`.
+- `scripts/` isn't one of the seven folders from the lab repo's layout, so `mkdir -p` creates it. `-p` gives no error if it already exists.
