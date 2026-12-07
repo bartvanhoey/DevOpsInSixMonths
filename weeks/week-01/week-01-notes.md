@@ -51,7 +51,9 @@ One exception in week 6: k3s comes with its own built-in kubectl. On the Pi, `su
 
 > DORA baseline from Azure DevOps.
 
-_Commands, results, what surprised me._
+The full write-up, with every command, its output and why it is needed, is in [week-01-dora-baseline-exercise.md](week-01-dora-baseline-exercise.md).
+
+_What surprised me._
 
 ### Exercise 4
 
