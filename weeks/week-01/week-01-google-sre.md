@@ -118,23 +118,22 @@ Google sets availability targets per quarter and checks against them weekly or e
 
 ### Risk Tolerance of Services
 
-How much unreliability a service can tolerate?
+How much unreliability can a service tolerate?
 
 Consumer services (have clear product owners) vs Infrastructure services (storage systems or HTTP caching layers rarely do have product owners)
 
 #### Identifying the Risk Tolerance of Consumer Services
 
 - What level of availability is required?
-- different types of failures have different effects on the service
-    (full/)
+- different types of failures have different effects on the service (a constant low rate of failures vs an occasional full outage)
 - what other services metrics are important (lifecycle product ... a young product, lower availability target because rapid feature development)
 
 #### Identifying the Risk Tolerance of Infrastructure Services
 
-### key Insights
+### Key Insights
 
 - Managing service reliability is largely about managing risk, and managing risk can be costly.
 
-- 100% is probably never the right reliability target: not only is it impossible to achieve, it’s typically more  reliability than a service’s users want or notice. Match the profile of the service to the risk the business is willing to take.
+- 100% is probably never the right reliability target: not only is it impossible to achieve, it’s typically more reliability than a service’s users want or notice. Match the profile of the service to the risk the business is willing to take.
 
 - An error budget aligns incentives and emphasizes joint ownership between SRE and product development. Error budgets make it easier to decide the rate of releases and to effectively defuse discussions about outages with stakeholders, and allows multiple teams to reach the same conclusion about production risk without rancor.
