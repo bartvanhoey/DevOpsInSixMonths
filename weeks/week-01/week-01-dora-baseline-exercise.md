@@ -4,9 +4,9 @@
 
 My write-up of [Exercise 3](week-01-exercises.md#exercise-3-dora-baseline-from-azure-devops): the four DORA metrics for one real service, computed from my Azure DevOps Server's pipeline runs, and written down in `docs/dora-baseline.md` in the `devops-platform-lab` repo.
 
-**Service:** _name of the service._
+**Service:** one internal app at work.
 
-**Pipeline:** _name of the production pipeline, and its definition id._
+**Pipeline:** its production pipeline. I leave the service name, server URL and definition id out of both repos on purpose: they belong to my employer, not to a public learning repo. I keep them outside Git, so I can measure the same pipeline again in week 26.
 
 ## Step 1: find the `api-version` => 5.1
 
@@ -46,8 +46,6 @@ In the web UI: _User settings → Personal access tokens → New Token_, with th
 
 - **Build:** Read
 - **Code:** Read
-
-Expiry: _date._
 
 **Why:**
 
