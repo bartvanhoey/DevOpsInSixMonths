@@ -22,7 +22,7 @@ Start here. Work through the exercises in this order; each links to its task and
 | To do | 4. Service inventory and toil log | [Exercise 4](week-01-exercises.md#exercise-4-service-inventory-and-toil-log) | - |
 | To do | 5. Baseline report and ops journal | [Exercise 5](week-01-exercises.md#exercise-5-baseline-report-and-ops-journal) | - |
 
-Reading notes: [Google SRE book](walkthroughs/reading-google-sre-book.md).
+Reading notes on the Google SRE book: [chapter 1](walkthroughs/ch01-introduction.md), [chapter 3](walkthroughs/ch03-embracing-risk.md), [chapter 5](walkthroughs/ch05-eliminating-toil.md).
 
 **Reading:**
 

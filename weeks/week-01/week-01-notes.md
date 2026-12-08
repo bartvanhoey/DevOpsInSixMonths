@@ -6,7 +6,11 @@
 
 ## Site Reliability Engineering (SRE)
 
-My reading notes on the Google SRE book are in [reading-google-sre-book.md](walkthroughs/reading-google-sre-book.md).
+My reading notes on the Google SRE book, one file per chapter:
+
+- [Chapter 1: Introduction](walkthroughs/ch01-introduction.md)
+- [Chapter 3: Embracing Risk](walkthroughs/ch03-embracing-risk.md)
+- [Chapter 5: Eliminating Toil](walkthroughs/ch05-eliminating-toil.md)
 
 ## Exercises
 
