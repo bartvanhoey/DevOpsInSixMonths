@@ -14,7 +14,7 @@ This repo is the second step after [LinuxInSixMonths](https://github.com/bartvan
   - **The week file** (`week-NN-<topic>.md`): goal, reading, the topics to study per session, and the deliverable.
   - **The exercises** (`week-NN-exercises.md`): hands-on tasks. Each has a "done when" check, hints, and a stretch goal. Infrastructure work usually has more than one right answer, so you get checks and hints instead of one fixed solution.
   - **Your notes** (`week-NN-notes.md`): a template for commands, results and what surprised you.
-  - **Your walkthroughs** (`walkthroughs/`, optional): longer step-by-step write-ups, one per exercise, named `exN-<topic>.md` (`exNa-`, `exNb-` when an exercise has more than one), and reading notes named `reading-<book>.md`. The notes file links to them, so the week folder itself stays at three files.
+  - **Your walkthroughs** (`walkthroughs/`, optional): longer step-by-step write-ups, one per exercise, named `exN-<topic>.md` (`exNa-`, `exNb-` when an exercise has more than one), and reading notes with one file per book chapter, named `chNN-<topic>.md`. The notes file links to them, so the week folder itself stays at three files.
 - **Learn by doing real work.** Every week ends with a deliverable you can show. If you can only read about it, you have not finished the week.
 - **Keep one lab repo** (manifests, Terraform, playbooks, dashboards, runbooks) next to this one. It becomes your portfolio. Your cheat sheet is [cheatsheet.md](cheatsheet.md).
 - **Use your job as the lab.** Your on-prem Azure DevOps setup is the training ground: measure DORA metrics there, add OpenTelemetry to one app, define an SLO for one service.
