@@ -1,8 +1,8 @@
-[← Week 1 - The DevOps and SRE mindset, your lab and a DORA baseline](week-01-devops-and-sre-mindset-lab-and-dora-baseline.md) | [My notes](week-01-notes.md) | [Exercises](week-01-exercises.md#exercise-1-pi-5-with-ubuntu-server-hardened)
+[← Week 1 - The DevOps and SRE mindset, your lab and a DORA baseline](../week-01-devops-and-sre-mindset-lab-and-dora-baseline.md) | [My notes](../week-01-notes.md) | [Exercises](../week-01-exercises.md#exercise-1-pi-5-with-ubuntu-server-hardened)
 
 # Week 1 - Raspberry Pi 5 setup and hardening
 
-My write-up of [Exercise 1](week-01-exercises.md#exercise-1-pi-5-with-ubuntu-server-hardened): Ubuntu Server on the Pi 5, reachable over SSH with a key only, and hardened.
+My write-up of [Exercise 1](../week-01-exercises.md#exercise-1-pi-5-with-ubuntu-server-hardened): Ubuntu Server on the Pi 5, reachable over SSH with a key only, and hardened.
 
 ## 1. Flash the SD card (Raspberry Pi Imager)
 

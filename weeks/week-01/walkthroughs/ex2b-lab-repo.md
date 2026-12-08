@@ -1,8 +1,8 @@
-[← Week 1 - The DevOps and SRE mindset, your lab and a DORA baseline](week-01-devops-and-sre-mindset-lab-and-dora-baseline.md) | [My notes](week-01-notes.md) | [Exercises](week-01-exercises.md#exercise-2-tools-in-wsl2-and-the-lab-repo) | [Tools in WSL2](week-01-setup-wsl2-tools.md)
+[← Week 1 - The DevOps and SRE mindset, your lab and a DORA baseline](../week-01-devops-and-sre-mindset-lab-and-dora-baseline.md) | [My notes](../week-01-notes.md) | [Exercises](../week-01-exercises.md#exercise-2-tools-in-wsl2-and-the-lab-repo) | [Tools in WSL2](ex2a-wsl2-tools.md)
 
 # Week 1 - The `devops-platform-lab` repo
 
-My write-up of part 2 of [Exercise 2](week-01-exercises.md#exercise-2-tools-in-wsl2-and-the-lab-repo): the `devops-platform-lab` repo, with its folder layout, a README that says what each folder is for, and a first commit.
+My write-up of part 2 of [Exercise 2](../week-01-exercises.md#exercise-2-tools-in-wsl2-and-the-lab-repo): the `devops-platform-lab` repo, with its folder layout, a README that says what each folder is for, and a first commit.
 
 The repo lives in `~/src/MyGitHubRepos/devops-platform-lab`, next to this one.
 

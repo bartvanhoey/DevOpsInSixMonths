@@ -10,6 +10,20 @@
 
 **Budget:** 6-8 hours in 5 sessions. This file is the study guide. The tasks to do are in [week-01-exercises.md](week-01-exercises.md); your results and write-ups go in [week-01-notes.md](week-01-notes.md).
 
+## Status
+
+Start here. Work through the exercises in this order; each links to its task and to my step-by-step walkthrough.
+
+| Status | Exercise | Task | Walkthrough |
+| --- | --- | --- | --- |
+| Done | 1. Pi 5 with Ubuntu Server, hardened | [Exercise 1](week-01-exercises.md#exercise-1-pi-5-with-ubuntu-server-hardened) | [Raspberry Pi 5](walkthroughs/ex1-raspberry-pi5.md) |
+| Done | 2. Tools in WSL2 and the lab repo | [Exercise 2](week-01-exercises.md#exercise-2-tools-in-wsl2-and-the-lab-repo) | [Tools in WSL2](walkthroughs/ex2a-wsl2-tools.md), [lab repo](walkthroughs/ex2b-lab-repo.md) |
+| Done | 3. DORA baseline from Azure DevOps | [Exercise 3](week-01-exercises.md#exercise-3-dora-baseline-from-azure-devops) | [DORA baseline](walkthroughs/ex3-dora-baseline.md) |
+| To do | 4. Service inventory and toil log | [Exercise 4](week-01-exercises.md#exercise-4-service-inventory-and-toil-log) | - |
+| To do | 5. Baseline report and ops journal | [Exercise 5](week-01-exercises.md#exercise-5-baseline-report-and-ops-journal) | - |
+
+Reading notes: [Google SRE book](walkthroughs/reading-google-sre-book.md).
+
 **Reading:**
 
 - *[Site Reliability Engineering](https://sre.google/sre-book/table-of-contents/)* (Google, free online): Ch. 1 [Introduction](https://sre.google/sre-book/introduction/), Ch. 3 [Embracing Risk](https://sre.google/sre-book/embracing-risk/), Ch. 5 [Eliminating Toil](https://sre.google/sre-book/eliminating-toil/).
@@ -50,18 +64,34 @@
 
 ## Session 3: DORA metrics (Exercise 3)
 
-DORA's four key metrics measure software delivery performance:
+DORA (DevOps Research and Assessment, the research team now at Google) found four metrics that together show how well a team delivers software. The first two measure speed, the last two stability:
 
-| Metric | Question | Measured how |
+| | Metric | Question | Measured how |
+| --- | --- | --- | --- |
+| Speed | Deployment frequency | How often do we deploy to production? | Count successful production deployments per week. |
+| Speed | Lead time for changes | How long from commit to running in production? | Median of (deploy time - commit time). |
+| Stability | Change failure rate | What share of deployments cause a failure? | Failed or rolled-back deployments / all deployments. |
+| Stability | Time to restore | How long to recover from a failure? | Median time from detection to recovery. |
+
+DORA's main finding is that speed and stability go together: teams that deploy often in small batches also fail less and recover faster.
+
+This week's job is a **baseline**: measure one real service before the plan changes anything. In week 26 you measure again the same way, and the difference shows what the six months changed. So what matters is a method you can repeat, not good numbers.
+
+- **Where the data is:** the Azure DevOps REST API. Every pipeline run has a result, a start and finish time, and the commit it built (`sourceVersion`). Your server's supported `api-version` depends on its release, so check it in the server's documentation; do not copy `7.1` from a cloud example blindly.
+- **Read access only:** a PAT with Build (Read) and Code (Read), kept in an environment variable (`read -s ADO_PAT`), never in a file in Git.
+- **Use the median, not the average.** One run that waited over a long weekend pulls an average way up.
+
+How each metric maps to the pipeline data, and the catch:
+
+| Metric | From the runs | The catch |
 | --- | --- | --- |
-| Deployment frequency | How often do we deploy to production? | Count successful production deployments per week. |
-| Lead time for changes | How long from commit to running in production? | Median of (deploy time - commit time). |
-| Change failure rate | What share of deployments cause a failure? | Failed or rolled-back deployments / all deployments. |
-| Time to restore | How long to recover from a failure? | Median time from detection to recovery. |
+| Deployment frequency | Successful production runs, grouped by week (`jq` + `strftime("%G-W%V")`) | If the pipeline also builds non-production branches, filter on branch or stage. |
+| Lead time | `finishTime` minus the time of the first commit in the run | The run only gives the latest commit. For the first one you need `/builds/{id}/changes`, which is why the PAT needs Code (Read). |
+| Change failure rate | Failed or rolled-back runs / all production runs | A failed build isn't a deployment that broke production. Say which definition you used. |
+| Time to restore | From a failed run to the next successful one | Only an approximation. Real time to restore starts when users are hit, which is in an incident log, not the pipeline. |
 
-- **Where the data is:** the Azure DevOps REST API (builds, releases or pipeline runs, commits linked to a run). Your server's supported `api-version` depends on its version, so check it in the server's documentation; do not copy a cloud example blindly.
-- **Be honest about gaps.** If "failure" and "restore" are not recorded anywhere today, that is a finding: write down how you will start recording them.
-- **Use the numbers carefully.** They are for finding bottlenecks and tracking your own progress, not for ranking people.
+- **Be honest about gaps.** You can probably measure deployment frequency well, lead time reasonably, and the other two only roughly. That is an expected result. For each metric you can't measure properly, write down what data is missing and how you will start collecting it. Alerting (week 21), postmortems (week 23) and release safety (week 24) fill those gaps on purpose.
+- **Use the numbers carefully.** They are for finding bottlenecks and tracking your own progress, never for ranking people. Once a metric becomes a target, people optimise the number instead of the delivery.
 
 **Write down:** which of the four you can measure today, and which need new data.
 

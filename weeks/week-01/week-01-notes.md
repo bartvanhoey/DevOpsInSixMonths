@@ -6,7 +6,7 @@
 
 ## Site Reliability Engineering (SRE)
 
-My reading notes on the Google SRE book are in [week-01-google-sre.md](week-01-google-sre.md).
+My reading notes on the Google SRE book are in [reading-google-sre-book.md](walkthroughs/reading-google-sre-book.md).
 
 ## Exercises
 
@@ -16,13 +16,15 @@ My reading notes on the Google SRE book are in [week-01-google-sre.md](week-01-g
 
 **Status:** Done. The Pi runs Ubuntu Server 26.10 at 192.168.0.194, with key-only SSH, unattended upgrades and a firewall that allows only SSH. All "Done when" checks pass. Known risk: 26.10 is not an LTS release.
 
-The full write-up, with every command, its output and why it is needed, is in [week-01-setup-raspberry-pi5.md](week-01-setup-raspberry-pi5.md).
+The full write-up, with every command, its output and why it is needed, is in [ex1-raspberry-pi5.md](walkthroughs/ex1-raspberry-pi5.md).
 
 ### Exercise 2
 
 > Tools in WSL2 and the lab repo.
 
-The full write-up, with every command, its output and why it is needed, is in [week-01-setup-wsl2-tools.md](week-01-setup-wsl2-tools.md).
+**Status:** Done. All eight tools print a version, recorded in `docs/tool-versions.md`, and `devops-platform-lab` has its first commit with a clean `git status`.
+
+The full write-ups, with every command, its output and why it is needed, are in [ex2a-wsl2-tools.md](walkthroughs/ex2a-wsl2-tools.md) (the tools) and [ex2b-lab-repo.md](walkthroughs/ex2b-lab-repo.md) (the repo).
 
 **Why the tools go in WSL2, not on the Pi**
 
@@ -51,16 +53,22 @@ One exception in week 6: k3s comes with its own built-in kubectl. On the Pi, `su
 
 > DORA baseline from Azure DevOps.
 
-The full write-up, with every command, its output and why it is needed, is in [week-01-dora-baseline-exercise.md](week-01-dora-baseline-exercise.md).
+**Status:** Done. `docs/dora-baseline.md` has the four metrics with period, sample size, method and gaps.
+
+The full write-up, with every command, its output and why it is needed, is in [ex3-dora-baseline.md](walkthroughs/ex3-dora-baseline.md).
 
 ### Exercise 4
 
 > Service inventory and toil log.
+
+**Status:** Not started. The toil log runs for a whole week, so start it early.
 
 _Commands, results, what surprised me._
 
 ### Exercise 5
 
 > Baseline report and ops journal.
+
+**Status:** Not started.
 
 _Commands, results, what surprised me._

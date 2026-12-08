@@ -9,6 +9,7 @@ entry per week linked under it. Each week lists, when the file exists:
 - My notes: week-NN-notes.md
 - every other .md file in the week folder, titled by its first "# " heading
   without a leading "Week N - "
+- every .md file in the week's walkthroughs/ subfolder, titled the same way
 
 So adding a page to a week folder, or a week to the README, needs no change
 to mkdocs.yml.
@@ -55,6 +56,8 @@ def build_weeks_nav(root):
         for extra in sorted(folder.glob("*.md")):
             if extra.name not in known:
                 pages.append({_title(extra): f"{rel}/{extra.name}"})
+        for walk in sorted((folder / "walkthroughs").glob("*.md")):
+            pages.append({_title(walk): f"{rel}/walkthroughs/{walk.name}"})
         phase.append({title: pages})
     return nav
 
