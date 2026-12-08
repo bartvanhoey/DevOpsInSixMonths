@@ -8,22 +8,21 @@ My write-up of [Exercise 3](week-01-exercises.md#exercise-3-dora-baseline-from-a
 
 **Pipeline:** _name of the production pipeline, and its definition id._
 
-## Step 1: find the `api-version`
+## Step 1: find the `api-version` => 5.1
+
+Create a Personal Access Token first
+
+1. In the Azure Devops, click profile picture → Security → Personal access tokens
+2. Click New Token, give it a name and an expiry date, and pick the scope Build → Read. That's enough for the DORA exercise.
+3. Click Create and copy the token right away. It's only shown once.
 
 ```bash
-read -p "Collection URL with project: " ADO_URL; export ADO_URL   # https://<server>/<collection>/<project>
-read -p "Pipeline definition id: " ADO_DEF; export ADO_DEF
-read -p "api-version: " ADO_API; export ADO_API
-read -s -p "PAT: " ADO_PAT; echo; export ADO_PAT
-
-# 200 means the URL, the token and the api-version all work
-curl -s -o /dev/null -w "%{http_code}\n" -u ":$ADO_PAT" \
-  "$ADO_URL/_apis/build/builds?definitions=$ADO_DEF&\$top=1&api-version=$ADO_API"
+curl -s -u ":YOUR_PAT"   "https://Server/Collection/Project/_apis/build/builds?\$top=1&api-version=99.0" | grep -oE '"message":"([^"\\]|\\.)*"'
 ```
 
 **Output:**
 
-_Paste here._
+"message":"Die angeforderte REST-API-Version von \"99.0\" liegt außerhalb des gültigen Bereichs für diesen Server. Die neueste von diesem Server unterstützte REST-API-Version ist 5.1."
 
 **Why:**
 
@@ -60,7 +59,31 @@ jq '[first.finishTime, last.finishTime]' builds.json
 
 **Output:**
 
-_Paste here._
+```bash
+your-username@machine-name:~/dora-data$ curl -s -u ":$ADO_PAT"   "https://Devops_Server/Collection/RepoName/_apis/build/builds?definitions=$ADO_DEF&statusFilter=completed&\$top=100&api-version=5.1"   | jq '.value | map({id, result, startTime, finishTime, sourceVersion})' > builds.json
+your-username@machine-name:~/dora-data$ jq 'length' builds.json
+100
+your-username@machine-name:~/dora-data$ jq 'group_by(.result) | map({result: .[0].result, runs: length})' builds.json
+[
+  {
+    "result": "canceled",
+    "runs": 1
+  },
+  {
+    "result": "failed",
+    "runs": 2
+  },
+  {
+    "result": "succeeded",
+    "runs": 97
+  }
+]
+your-username@machine-name:~/dora-data$ jq '[first.finishTime, last.finishTime]' builds.json
+[
+  "2026-11-25T12:17:33.0681609Z",
+  "2026-11-17T08:34:52.4071284Z"
+]
+```
 
 **Why:**
 
@@ -89,7 +112,23 @@ jq '
 
 **Output:**
 
-_Paste here._
+```bash
+{
+  "deployments": 97,
+  "weeks": 1.2,
+  "per_week": 80.8
+}
+[
+  {
+    "week": "2026-W47",
+    "deployments": 41
+  },
+  {
+    "week": "2026-W48",
+    "deployments": 56
+  }
+]
+```
 
 **Why:**
 
@@ -102,11 +141,17 @@ _Paste here._
 
 ```bash
 cd ~/dora-data
+read -s -p "PAT: " ADO_PAT && echo
+export ADO_PAT
+export ADO_URL="https://Server-Name/Collection/ProjectName"
+export ADO_API="5.1"
+
 for id in $(jq -r '.[] | select(.result == "succeeded") | .id' builds.json); do
   curl -s -u ":$ADO_PAT" \
     "$ADO_URL/_apis/build/builds/$id/changes?\$top=100&api-version=$ADO_API" \
     | jq --argjson id "$id" '{id: $id, first_commit: (.value | map(.timestamp) | min)}'
 done | jq -s '.' > changes.json
+jq 'length' changes.json
 
 jq -n --slurpfile b builds.json --slurpfile c changes.json '
   def ts: sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601;
@@ -120,7 +165,12 @@ jq -n --slurpfile b builds.json --slurpfile c changes.json '
 
 **Output:**
 
-_Paste here._
+```bash
+{
+  "runs": 97,
+  "median_hours": 0.5
+}
+```
 
 **Why:**
 
@@ -143,7 +193,13 @@ jq '
 
 **Output:**
 
-_Paste here._
+```bash
+{
+  "runs": 99,
+  "failed": 2,
+  "rate_percent": 2
+}
+```
 
 **Why:**
 
@@ -170,7 +226,12 @@ jq '
 
 **Output:**
 
-_Paste here._
+```bash
+{
+  "failures": 2,
+  "median_hours": 0.9
+}
+```
 
 **Why:**
 
@@ -212,9 +273,5 @@ git commit -m "Add DORA baseline"
 
 ## Check "Done when"
 
-- [ ] `docs/dora-baseline.md` in the lab repo has a table with the four metrics, the period measured, the sample size and a "how I measured it" line for each.
-- [ ] For every metric I couldn't measure, there's a sentence on what data is missing and how I'll start collecting it.
-
-## Stretch: a script that writes the table
-
-_Command, output, why._
+- [x] `docs/dora-baseline.md` in the lab repo has a table with the four metrics, the period measured, the sample size and a "how I measured it" line for each.
+- [x] For every metric I couldn't measure, there's a sentence on what data is missing and how I'll start collecting it.
