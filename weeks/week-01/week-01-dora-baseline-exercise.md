@@ -17,7 +17,15 @@ Create a Personal Access Token first
 3. Click Create and copy the token right away. It's only shown once.
 
 ```bash
-curl -s -u ":YOUR_PAT"   "https://Server/Collection/Project/_apis/build/builds?\$top=1&api-version=99.0" | grep -oE '"message":"([^"\\]|\\.)*"'
+read -s -p "PAT: " ADO_PAT && echo
+export ADO_PAT
+export ADO_URL="https://Server-Name/Collection/ProjectName"
+export ADO_DEF="123"   # definition id of the production pipeline
+
+# ask for a version that can't exist: the error names the newest one the server supports
+curl -s -u ":$ADO_PAT" "$ADO_URL/_apis/build/builds?\$top=1&api-version=99.0" | grep -oE '"message":"([^"\\]|\\.)*"'
+
+export ADO_API="5.1"
 ```
 
 **Output:**
@@ -27,8 +35,9 @@ curl -s -u ":YOUR_PAT"   "https://Server/Collection/Project/_apis/build/builds?\
 **Why:**
 
 - Each Azure DevOps Server version supports its own range of REST `api-version`s. I find my server version under _Help → About_ in the web UI and look up the matching `api-version` in Microsoft's REST API docs, instead of copying an example written for the cloud service.
-- The variables keep the URL, definition id and api-version in one place, so the later commands work without editing. `read -s` reads the token without showing it, and it never lands in my shell history.
-- `-o /dev/null -w "%{http_code}"` throws away the response and prints only the HTTP status. `200` means everything works; `401` means the token is wrong or expired; `400` usually means an `api-version` the server doesn't support.
+- The variables keep the token, URL, definition id and api-version in one place, so the later steps work without editing. I set them once per terminal; they last until I close it.
+- `read -s` reads the token without showing it, so it never lands in `~/.bash_history` or in a screenshot. `-u ":$ADO_PAT"` needs the colon: curl reads `user:password`, so the token is the password with an empty user. Without the colon, curl takes the token as the user name and asks `Enter host password`.
+- `api-version=99.0` doesn't exist, so the server answers with an error that names the newest version it supports. `grep -oE` pulls just the `"message"` out of the JSON. Then I set `ADO_API` to that version.
 - `\$top` has a backslash so the shell doesn't treat `$top` as a variable.
 
 ## Step 2: create a personal access token
@@ -141,11 +150,6 @@ jq '
 
 ```bash
 cd ~/dora-data
-read -s -p "PAT: " ADO_PAT && echo
-export ADO_PAT
-export ADO_URL="https://Server-Name/Collection/ProjectName"
-export ADO_API="5.1"
-
 for id in $(jq -r '.[] | select(.result == "succeeded") | .id' builds.json); do
   curl -s -u ":$ADO_PAT" \
     "$ADO_URL/_apis/build/builds/$id/changes?\$top=100&api-version=$ADO_API" \
