@@ -1,6 +1,6 @@
 [← Week 1 - The DevOps and SRE mindset, your lab and a DORA baseline](../week-01-devops-and-sre-mindset-lab-and-dora-baseline.md) | [My notes](../week-01-notes.md) | [Exercises](../week-01-exercises.md#exercise-2-tools-in-wsl2-and-the-lab-repo)
 
-# Week 1 - Tools in WSL2 and the lab repo
+# Week 1 - Tools in WSL2
 
 My write-up of [Exercise 2](../week-01-exercises.md#exercise-2-tools-in-wsl2-and-the-lab-repo): the CLI tools installed in WSL2, and the `devops-platform-lab` repo.
 
