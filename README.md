@@ -146,3 +146,7 @@ To run the check by hand: `.githooks/pre-push`.
 - Optional certifications: CKA or CKAD (Kubernetes, see the [CNCF curriculum](https://github.com/cncf/curriculum)), AZ-400 (Azure DevOps Engineer), LFCS (Linux). Check the current exam versions before you book one.
 
 **Connecting to your other goals:** platform work and AI work fit together. Internal developer platforms, golden-path templates and AI-assisted operations are hybrid-role territory, and your plugin marketplace is already platform engineering.
+
+## Licence
+
+This plan is licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/). You may copy, adapt and share it, also commercially, as long as you credit "DevOps in 6 Months by Bart Van Hoey", link to this repo and say whether you changed anything. The full licence text is in the `LICENSE` file.
