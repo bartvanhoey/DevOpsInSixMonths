@@ -1,8 +1,8 @@
-[← Week 1 - The DevOps and SRE mindset, your lab and a DORA baseline](week-01-devops-and-sre-mindset-lab-and-dora-baseline.md) | [My notes](week-01-notes.md) | [Exercises](week-01-exercises.md#exercise-3-dora-baseline-from-azure-devops)
+[← Week 1 - The DevOps and SRE mindset, your lab and a DORA baseline](../week-01-devops-and-sre-mindset-lab-and-dora-baseline.md) | [My notes](../week-01-notes.md) | [Exercises](../week-01-exercises.md#exercise-3-dora-baseline-from-azure-devops)
 
 # Week 1 - DORA baseline from Azure DevOps
 
-My write-up of [Exercise 3](week-01-exercises.md#exercise-3-dora-baseline-from-azure-devops): the four DORA metrics for one real service, computed from my Azure DevOps Server's pipeline runs, and written down in `docs/dora-baseline.md` in the `devops-platform-lab` repo.
+My write-up of [Exercise 3](../week-01-exercises.md#exercise-3-dora-baseline-from-azure-devops): the four DORA metrics for one real service, computed from my Azure DevOps Server's pipeline runs, and written down in `docs/dora-baseline.md` in the `devops-platform-lab` repo.
 
 **Service:** one internal app at work.
 

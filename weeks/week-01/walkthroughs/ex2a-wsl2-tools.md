@@ -1,8 +1,8 @@
-[← Week 1 - The DevOps and SRE mindset, your lab and a DORA baseline](week-01-devops-and-sre-mindset-lab-and-dora-baseline.md) | [My notes](week-01-notes.md) | [Exercises](week-01-exercises.md#exercise-2-tools-in-wsl2-and-the-lab-repo)
+[← Week 1 - The DevOps and SRE mindset, your lab and a DORA baseline](../week-01-devops-and-sre-mindset-lab-and-dora-baseline.md) | [My notes](../week-01-notes.md) | [Exercises](../week-01-exercises.md#exercise-2-tools-in-wsl2-and-the-lab-repo)
 
 # Week 1 - Tools in WSL2 and the lab repo
 
-My write-up of [Exercise 2](week-01-exercises.md#exercise-2-tools-in-wsl2-and-the-lab-repo): the CLI tools installed in WSL2, and the `devops-platform-lab` repo.
+My write-up of [Exercise 2](../week-01-exercises.md#exercise-2-tools-in-wsl2-and-the-lab-repo): the CLI tools installed in WSL2, and the `devops-platform-lab` repo.
 
 ## 1. Check first already installed tools
 
@@ -222,7 +222,7 @@ az version
 
 ## 3. Create the `devops-platform-lab` repo
 
-The full write-up, with every command, its output and why it is needed, is in [week-01-setup-devops-platform-lab.md](week-01-setup-devops-platform-lab.md).
+The full write-up, with every command, its output and why it is needed, is in [ex2b-lab-repo.md](ex2b-lab-repo.md).
 
 ## 4. Record the tool versions in `docs/tool-versions.md`
 
