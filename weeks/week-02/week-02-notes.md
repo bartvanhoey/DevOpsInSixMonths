@@ -8,6 +8,8 @@
 
 > Multi-stage pipeline for a .NET app.
 
+**Status:** Done, adapted to my real pipeline instead of a new one. A run on a feature branch shows Build only (the Deploy stage runs only on `dev`), and the Deploy stage deploys the artifact built in Build without rebuilding. Different by design: `main` has no deploy stage, because production is a separate pipeline started by hand. Stretch (Deploy-Test in parallel) skipped.
+
 **Session 1 write-down: my current .NET pipeline, one line per stage and job**
 
 ```text
@@ -95,8 +97,6 @@ Lessons:
 **Verified:** after a merge into `dev`, the Deploy stage downloaded the artifact `app-dev-linux-x64` over REST and the deploy to the Dev server succeeded.
 
 Docs: [PublishBuildArtifacts@1](https://learn.microsoft.com/en-us/azure/devops/pipelines/tasks/reference/publish-build-artifacts-v1), [Artifacts - Get Artifact (REST)](https://learn.microsoft.com/en-us/rest/api/azure/devops/build/artifacts/get-artifact), [System.AccessToken in scripts](https://learn.microsoft.com/en-us/azure/devops/pipelines/build/variables#systemaccesstoken), [Azure DevOps Server 2019 release notes](https://learn.microsoft.com/en-us/azure/devops/server/release-notes/azuredevops2019), [predefined variables](https://learn.microsoft.com/en-us/azure/devops/pipelines/build/variables).
-
-_Commands, results, what surprised me._
 
 ## Exercise 2
 
