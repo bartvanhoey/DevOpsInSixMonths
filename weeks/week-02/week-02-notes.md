@@ -29,7 +29,7 @@ Prod              separate pipeline (azure-pipelines-deploy.yml), started manual
 | Gap | Risk today | Fix it in | Status |
 | --- | --- | --- | --- |
 | Prod artifact published even when tests fail: the build and test jobs run in parallel and neither depends on the other | Real: a broken build could reach production | Now | Done: `dependsOn` on the build job, verified in the real pipeline |
-| Dev package stays on the agent's disk instead of being a pipeline artifact (build once, deploy many) | Low while the `Default` pool has one agent; breaks with a second agent | Exercise 1 | Fix pushed and the pipeline loads on Server 2019; the download step has not yet run on `dev` (see below) |
+| Dev package stays on the agent's disk instead of being a pipeline artifact (build once, deploy many) | Low while the `Default` pool has one agent; breaks with a second agent | Exercise 1 | Done: build artifact + REST download, verified by a deploy to the Dev server after a merge into `dev` |
 | `paketBauen` is a loose variable; as a boolean runtime parameter it would be a checkbox, checked at queue time | None: convenience and input checking | Exercise 2 | Open |
 | PowerShell cleanup step could become `workspace: clean: outputs` on the job | None: tidier, not safer | Exercise 2 | Open |
 | No NuGet cache, `dotnet test` rebuilds (no `--no-build`), no PR validation build | None: costs time; a PR build catches bugs before they merge | Exercise 4 | Open |
@@ -92,7 +92,7 @@ Lessons:
 - Read the existing pipelines first: the production deploy pipeline already had a comment explaining why it avoids `DownloadBuildArtifacts@0`.
 - On this server, Node-based tasks that call the server's API are suspect; PowerShell steps and the agent's built-in tasks are safe.
 
-**To verify:** the pipeline now loads, but the Deploy stage only runs on `dev`, so the REST download has not run yet. After the merge into `dev`: the run lists the artifact `app-dev-linux-x64`, the deploy log shows "Package of build … unpacked" and "Pre-flight OK", and `version.txt` on the Dev server shows this run's build id. A `main` run still publishes `app-linux-x64`.
+**Verified:** after a merge into `dev`, the Deploy stage downloaded the artifact `app-dev-linux-x64` over REST and the deploy to the Dev server succeeded.
 
 Docs: [PublishBuildArtifacts@1](https://learn.microsoft.com/en-us/azure/devops/pipelines/tasks/reference/publish-build-artifacts-v1), [Artifacts - Get Artifact (REST)](https://learn.microsoft.com/en-us/rest/api/azure/devops/build/artifacts/get-artifact), [System.AccessToken in scripts](https://learn.microsoft.com/en-us/azure/devops/pipelines/build/variables#systemaccesstoken), [Azure DevOps Server 2019 release notes](https://learn.microsoft.com/en-us/azure/devops/server/release-notes/azuredevops2019), [predefined variables](https://learn.microsoft.com/en-us/azure/devops/pipelines/build/variables).
 
