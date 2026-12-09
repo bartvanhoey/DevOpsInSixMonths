@@ -65,7 +65,7 @@ The full write-up, with every command, its output and why it is needed, is in [e
 
 > Service inventory and toil log.
 
-**Status:** Started. The toil log runs from 2026-12-09 to 2026-12-15 in `docs/toil-log.md`, and the service inventory is in `docs/service-inventory.md`, both in `devops-platform-lab`.
+**Status:** Skipped. I chose not to do the service inventory and the toil log this week. The empty templates stay in `docs/` in `devops-platform-lab` in case I pick them up later.
 
 _Commands, results, what surprised me._
 
