@@ -65,7 +65,7 @@ The full write-up, with every command, its output and why it is needed, is in [e
 
 > Service inventory and toil log.
 
-**Status:** Not started. The toil log runs for a whole week, so start it early.
+**Status:** Started. The toil log runs from 2026-12-09 to 2026-12-15 in `docs/toil-log.md`, and the service inventory is in `docs/service-inventory.md`, both in `devops-platform-lab`.
 
 _Commands, results, what surprised me._
 
