@@ -2,7 +2,7 @@
 
 # Week 1 - The DevOps and SRE mindset, your lab and a DORA baseline: notes
 
-**Status:** Started
+**Status:** Done (exercise 4 skipped)
 
 ## Site Reliability Engineering (SRE)
 
@@ -73,6 +73,6 @@ _Commands, results, what surprised me._
 
 > Baseline report and ops journal.
 
-**Status:** Not started.
+**Status:** Done. `docs/baseline.md` in `devops-platform-lab` has my short answers on DevOps vs SRE and on toil, the lab inventory and the DORA summary. `docs/ops-journal.md` has the week 1 entry, plus tables for rollbacks, hotfixes and incidents.
 
 _Commands, results, what surprised me._
