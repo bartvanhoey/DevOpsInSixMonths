@@ -8,19 +8,27 @@ My write-up of [Exercise 3](../week-01-exercises.md#exercise-3-dora-baseline-fro
 
 **Pipeline:** its production pipeline. I leave the service name, server URL and definition id out of both repos on purpose: they belong to my employer, not to a public learning repo. I keep them outside Git, so I can measure the same pipeline again in week 26.
 
-## Step 1: find the `api-version` => 5.1
+## Step 1: create a personal access token
 
-Create a Personal Access Token first
+1. In Azure DevOps, click your profile picture → _Security_ → _Personal access tokens_.
+2. Click _New Token_, give it a name and a short expiry date, and pick these scopes:
+   - **Build:** Read
+   - **Code:** Read
+3. Click _Create_ and copy the token right away. It's only shown once.
 
-1. In the Azure Devops, click profile picture → Security → Personal access tokens
-2. Click New Token, give it a name and an expiry date, and pick the scope Build → Read. That's enough for the DORA exercise.
-3. Click Create and copy the token right away. It's only shown once.
+**Why:**
+
+- The exercise asks for read access to builds and code. Build → Read covers the `builds` and `builds/{id}/changes` calls in the steps below; Code → Read lets me look up a commit in the repository when a number looks odd.
+- Read-only means a leaked token can't change anything, and a short expiry limits how long a leak matters.
+- The token goes in my password manager, and into the shell with `read -s` in step 2. Never in a file in Git.
+
+## Step 2: set the variables and find the `api-version` => 5.1
 
 ```bash
 read -s -p "PAT: " ADO_PAT && echo
 export ADO_PAT
 export ADO_URL="https://Server-Name/Collection/ProjectName"
-export ADO_DEF="123"   # definition id of the production pipeline
+export PIPELINE_DEFINITION_ID="123"   # definition id of the production pipeline
 
 # ask for a version that can't exist: the error names the newest one the server supports
 curl -s -u ":$ADO_PAT" "$ADO_URL/_apis/build/builds?\$top=1&api-version=99.0" | grep -oE '"message":"([^"\\]|\\.)*"'
@@ -40,24 +48,12 @@ export ADO_API="5.1"
 - `api-version=99.0` doesn't exist, so the server answers with an error that names the newest version it supports. `grep -oE` pulls just the `"message"` out of the JSON. Then I set `ADO_API` to that version.
 - `\$top` has a backslash so the shell doesn't treat `$top` as a variable.
 
-## Step 2: create a personal access token
-
-In the web UI: _User settings → Personal access tokens → New Token_, with these scopes:
-
-- **Build:** Read
-- **Code:** Read
-
-**Why:**
-
-- The exercise asks for read access to builds and code. Read-only means a leaked token can't change anything, and a short expiry limits how long a leak matters.
-- The token goes in my password manager, and into the shell with `read -s` in step 1. Never in a file in Git.
-
 ## Step 3: pull the last 100 completed runs
 
 ```bash
 mkdir -p ~/dora-data && cd ~/dora-data
 curl -s -u ":$ADO_PAT" \
-  "$ADO_URL/_apis/build/builds?definitions=$ADO_DEF&statusFilter=completed&\$top=100&api-version=$ADO_API" \
+  "$ADO_URL/_apis/build/builds?definitions=$PIPELINE_DEFINITION_ID&statusFilter=completed&\$top=100&api-version=$ADO_API" \
   | jq '.value | map({id, result, startTime, finishTime, sourceVersion})' > builds.json
 jq 'length' builds.json
 jq 'group_by(.result) | map({result: .[0].result, runs: length})' builds.json
@@ -67,7 +63,7 @@ jq '[first.finishTime, last.finishTime]' builds.json
 **Output:**
 
 ```bash
-your-username@machine-name:~/dora-data$ curl -s -u ":$ADO_PAT"   "https://Devops_Server/Collection/RepoName/_apis/build/builds?definitions=$ADO_DEF&statusFilter=completed&\$top=100&api-version=5.1"   | jq '.value | map({id, result, startTime, finishTime, sourceVersion})' > builds.json
+your-username@machine-name:~/dora-data$ curl -s -u ":$ADO_PAT"   "https://Devops_Server/Collection/RepoName/_apis/build/builds?definitions=$PIPELINE_DEFINITION_ID&statusFilter=completed&\$top=100&api-version=5.1"   | jq '.value | map({id, result, startTime, finishTime, sourceVersion})' > builds.json
 your-username@machine-name:~/dora-data$ jq 'length' builds.json
 100
 your-username@machine-name:~/dora-data$ jq 'group_by(.result) | map({result: .[0].result, runs: length})' builds.json
@@ -272,6 +268,28 @@ git commit -m "Add DORA baseline"
 - The exercise's "Done when": a table with the four metrics, the period, the sample size and a "how I measured it" line for each, plus a sentence for every metric I couldn't measure. I replace the capitals with my numbers before committing.
 - The gaps matter as much as the numbers. If rollbacks, hotfixes or incidents aren't recorded anywhere, that's a finding: I write down how I'll start recording them, for example in the ops journal from Exercise 5.
 - These numbers are for my own progress and for finding bottlenecks, not for comparing people. In week 26 I measure again the same way and compare.
+
+## Re-measure with one script
+
+Steps 3 to 7 are in one script in the lab repo, `scripts/dora-baseline.sh`, with the shared jq definitions (`ts`, `median` and the four metrics) in `scripts/dora.jq`. It fetches all completed runs in a time window instead of the last 100, follows the continuation token for paging, and prints the Markdown table for `docs/dora-baseline.md`. How to run it, all options and troubleshooting are in the manual in the lab repo: `runbooks/measure-dora.md`.
+
+```bash
+cd ~/src/MyGitHubRepos/devops-platform-lab
+export ADO_URL="https://Server-Name/Collection/ProjectName"
+export PIPELINE_DEFINITION_ID="123"
+DAYS=90 BRANCH=refs/heads/main scripts/dora-baseline.sh   # asks for the PAT
+
+# recompute from saved data, without calling the server again
+scripts/dora-baseline.sh --no-fetch ~/dora-data/2026-12-09
+```
+
+**Why:**
+
+- In week 26 I measure again. With one script the method can't drift between the two measurements, and it's one command instead of eight steps.
+- `DAYS` sets a fixed window, so the sample no longer depends on how busy the pipeline was. `BRANCH` keeps PR and feature-branch runs out, which matters if the production pipeline also runs for those.
+- The raw data goes to `~/dora-data/<date>/`, outside the repo, as in step 3. `--no-fetch` reruns the calculation on that data.
+- One small change from the steps above: deployment frequency divides by the exact number of weeks, not the number rounded to one decimal. For the baseline that gives about 83 instead of 80.8 per week.
+- The gaps still need a human, so the script prints only the table. The gaps section I write myself.
 
 ## Check "Done when"
 
