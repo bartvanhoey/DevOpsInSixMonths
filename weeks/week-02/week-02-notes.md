@@ -29,7 +29,7 @@ Prod              separate pipeline (azure-pipelines-deploy.yml), started manual
 | Gap | Risk today | Fix it in | Status |
 | --- | --- | --- | --- |
 | Prod artifact published even when tests fail: the build and test jobs run in parallel and neither depends on the other | Real: a broken build could reach production | Now | Done: `dependsOn` on the build job, verified in the real pipeline |
-| Dev package stays on the agent's disk instead of being a pipeline artifact (build once, deploy many) | Low while the `Default` pool has one agent; breaks with a second agent | Exercise 1 | Fix written, not yet run: build artifact + download in the deploy stage (see below) |
+| Dev package stays on the agent's disk instead of being a pipeline artifact (build once, deploy many) | Low while the `Default` pool has one agent; breaks with a second agent | Exercise 1 | Fix pushed and the pipeline loads on Server 2019; the download step has not yet run on `dev` (see below) |
 | `paketBauen` is a loose variable; as a boolean runtime parameter it would be a checkbox, checked at queue time | None: convenience and input checking | Exercise 2 | Open |
 | PowerShell cleanup step could become `workspace: clean: outputs` on the job | None: tidier, not safer | Exercise 2 | Open |
 | No NuGet cache, `dotnet test` rebuilds (no `--no-build`), no PR validation build | None: costs time; a PR build catches bugs before they merge | Exercise 4 | Open |
@@ -43,32 +43,58 @@ Prod              separate pipeline (azure-pipelines-deploy.yml), started manual
 
 **Fix for the second gap:** the Dev package becomes a build artifact stored with the run, and the deploy stage downloads it, so the deploy can run on any agent in the pool.
 
-- Build stage: the publish task, the version.txt script and the artifact upload now also run on `dev`. One copy of each instead of two, which also removes two of the copy-pasted parts above.
-- Dev gets its own artifact name (`app-dev-linux-x64`), so the production deploy pipeline can never pick up a dev build.
-- Build artifacts (`PublishBuildArtifacts@1` / `DownloadBuildArtifacts@1`), not pipeline artifacts (`publish:` / `download:`): the on-prem server's production path already uses build artifacts, so this kind is known to work there.
-- The deploy stage downloads into `$(Agent.TempDirectory)`, which the agent empties after every job, so no stale package survives and the cleanup step is gone.
+- Build stage: the publish task and the version.txt script now also run on `dev`. One copy of each instead of two, which also removes two of the copy-pasted parts above.
+- Dev gets its own artifact name (`app-dev-linux-x64`), so the production deploy pipeline can never pick up a dev build. Two `PublishBuildArtifacts@1` tasks with fixed names and opposite conditions, not a conditional variable (see below).
+- Build artifacts (`PublishBuildArtifacts@1`), not pipeline artifacts (`publish:` / `download:`): those are not available on the on-prem server.
+- The deploy stage downloads the artifact with a PowerShell REST call, not a download task (see below), and unpacks it into `$(Agent.TempDirectory)`. The agent empties that folder after every job, so no stale package survives and the cleanup step is gone.
 - The pre-flight check now tests for `version.txt` in the downloaded package instead of "same agent as the build".
 
 ```yaml
-# Pipeline: the artifact name depends on the branch
-variables:
-  ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/dev') }}:
-    artifactName: 'app-dev-linux-x64'
-  ${{ if ne(variables['Build.SourceBranch'], 'refs/heads/dev') }}:
-    artifactName: 'app-linux-x64'
-
-# Deploy-Dev stage: fetch the package of this run, nothing is rebuilt
-- task: DownloadBuildArtifacts@1
+# Build stage: one artifact task per name
+- task: PublishBuildArtifacts@1
+  displayName: 'Publish artifact: app-dev-linux-x64'
+  condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/dev'))
   inputs:
-    buildType: 'current'
-    downloadType: 'single'
-    artifactName: 'app-dev-linux-x64'
-    downloadPath: '$(Agent.TempDirectory)'
+    PathtoPublish: '$(Build.ArtifactStagingDirectory)\app'
+    ArtifactName: 'app-dev-linux-x64'
+    publishLocation: 'Container'
+# ...and a second one for 'app-linux-x64' with: ne(dev) and or(main, paketBauen)
+
+# Deploy-Dev stage: fetch the package of this run over REST, nothing is rebuilt
+- task: PowerShell@2
+  displayName: 'Download artifact: app-dev-linux-x64'
+  env:
+    SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+  inputs:
+    targetType: inline
+    script: |
+      $ErrorActionPreference = 'Stop'
+      $headers = @{ Authorization = "Bearer $env:SYSTEM_ACCESSTOKEN" }
+      $name = 'app-dev-linux-x64'
+      $uri = "$(System.TeamFoundationCollectionUri)$(System.TeamProjectId)/_apis/build/builds/$(Build.BuildId)/artifacts?artifactName=$name&api-version=5.1"
+      $artifact = Invoke-RestMethod -Headers $headers -Uri $uri
+      $zip = Join-Path "$(Agent.TempDirectory)" "$name.zip"
+      Invoke-WebRequest -UseBasicParsing -Headers $headers -Uri $artifact.resource.downloadUrl -OutFile $zip
+      Expand-Archive -Path $zip -DestinationPath "$(Agent.TempDirectory)" -Force   # zip holds the folder $name
 ```
 
-**To verify (on the copy of the pipeline):** a push to `dev` lists the artifact `app-dev-linux-x64` in the run, the deploy log shows the download step and "Pre-flight OK", and `version.txt` on the Dev server shows this run's build id. A `main` run still publishes `app-linux-x64`. If the server has no `DownloadBuildArtifacts@1`, use `@0`.
+**What surprised me: Azure DevOps Server 2019 is not Azure DevOps Services.** My first version followed the current docs and failed three times on the server:
 
-Docs: [DownloadBuildArtifacts@1](https://learn.microsoft.com/en-us/azure/devops/pipelines/tasks/reference/download-build-artifacts-v1), [PublishBuildArtifacts@1](https://learn.microsoft.com/en-us/azure/devops/pipelines/tasks/reference/publish-build-artifacts-v1), [template expressions](https://learn.microsoft.com/en-us/azure/devops/pipelines/process/template-expressions), [predefined variables](https://learn.microsoft.com/en-us/azure/devops/pipelines/build/variables).
+| Tried | What happened | Why | Now |
+| --- | --- | --- | --- |
+| `${{ if }}` entries under `variables:` to pick the artifact name | Pipeline did not load ("wrong number of segments"); a UTF-8 BOM at the start of the file was the other suspect, also removed | Conditional insertion in `variables:` is newer than this server's YAML support | Two publish tasks with fixed names |
+| `DownloadBuildArtifacts@1` | Not on the server | Server 2019 only ships version 0 | Not used |
+| `DownloadBuildArtifacts@0` | TLS handshake to the DevOps server failed: `ssl3_get_key_exchange:bad signature` | It is a Node task; the agent's old Node/OpenSSL cannot verify the server's key exchange. Upload works because `PublishBuildArtifacts` runs in the agent's .NET code | PowerShell REST download (.NET), as the production deploy pipeline already did |
+
+Lessons:
+
+- Check the server version before picking a task or syntax: the Learn docs describe the cloud service, and each page has a version selector at the top (pick "Azure DevOps Server 2019").
+- Read the existing pipelines first: the production deploy pipeline already had a comment explaining why it avoids `DownloadBuildArtifacts@0`.
+- On this server, Node-based tasks that call the server's API are suspect; PowerShell steps and the agent's built-in tasks are safe.
+
+**To verify:** the pipeline now loads, but the Deploy stage only runs on `dev`, so the REST download has not run yet. After the merge into `dev`: the run lists the artifact `app-dev-linux-x64`, the deploy log shows "Package of build … unpacked" and "Pre-flight OK", and `version.txt` on the Dev server shows this run's build id. A `main` run still publishes `app-linux-x64`.
+
+Docs: [PublishBuildArtifacts@1](https://learn.microsoft.com/en-us/azure/devops/pipelines/tasks/reference/publish-build-artifacts-v1), [Artifacts - Get Artifact (REST)](https://learn.microsoft.com/en-us/rest/api/azure/devops/build/artifacts/get-artifact), [System.AccessToken in scripts](https://learn.microsoft.com/en-us/azure/devops/pipelines/build/variables#systemaccesstoken), [Azure DevOps Server 2019 release notes](https://learn.microsoft.com/en-us/azure/devops/server/release-notes/azuredevops2019), [predefined variables](https://learn.microsoft.com/en-us/azure/devops/pipelines/build/variables).
 
 _Commands, results, what surprised me._
 
