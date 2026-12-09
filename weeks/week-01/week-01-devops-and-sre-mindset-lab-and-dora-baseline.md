@@ -4,7 +4,7 @@
 
 *Phase 1: Foundations for DevOps and SRE (Weeks 1-4)*
 
-- [ ] **Done**
+- [x] **Done**
 
 **Goal:** Set up the lab and measure where you stand today, so that you can see progress in six months.
 
@@ -20,7 +20,7 @@ Start here. Work through the exercises in this order; each links to its task and
 | Done | 2. Tools in WSL2 and the lab repo | [Exercise 2](week-01-exercises.md#exercise-2-tools-in-wsl2-and-the-lab-repo) | [Tools in WSL2](walkthroughs/ex2a-wsl2-tools.md), [lab repo](walkthroughs/ex2b-lab-repo.md) |
 | Done | 3. DORA baseline from Azure DevOps | [Exercise 3](week-01-exercises.md#exercise-3-dora-baseline-from-azure-devops) | [DORA baseline](walkthroughs/ex3-dora-baseline.md) |
 | Skipped | 4. Service inventory and toil log | [Exercise 4](week-01-exercises.md#exercise-4-service-inventory-and-toil-log) | - |
-| To do | 5. Baseline report and ops journal | [Exercise 5](week-01-exercises.md#exercise-5-baseline-report-and-ops-journal) | - |
+| Done | 5. Baseline report and ops journal | [Exercise 5](week-01-exercises.md#exercise-5-baseline-report-and-ops-journal) | - |
 
 Reading notes on the Google SRE book: [chapter 1](walkthroughs/ch01-introduction.md), [chapter 3](walkthroughs/ch03-embracing-risk.md), [chapter 5](walkthroughs/ch05-eliminating-toil.md).
 
