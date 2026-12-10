@@ -16,12 +16,12 @@ The resulting pipeline and its Dev deploy stage, anonymised, are in [ex1-sample-
 
 | Improvement | Where | Fix it in | Status |
 | --- | --- | --- | --- |
-| Display names that say what a step produces: "Package App (dotnet publish)" and "Upload artifact: …", so packaging and uploading cannot be mixed up | All steps | Now | Done on the sample page; real pipeline open |
+| Display names that say what a step produces: "Package App (dotnet publish)" and "Upload artifact: …", so packaging and uploading cannot be mixed up | All steps | Now | Done on the sample page and in the real pipeline ("Package: …", "Upload: …") |
 | `serverHost: '$(deployHost)'` instead of typing the server address twice | Deploy template | Exercise 2 | Open |
 | `workspace: clean: outputs` on both jobs; today only the build job cleans `bin`/`obj` | Both jobs | Exercise 2 (gap row 4) | Open |
 | `--no-build` on `dotnet test`, so the tests are compiled once | Test job | Exercise 4 (gap row 5) | Open |
-| Remove `includePreviewVersions: true`: .NET 10 is released, and it can pull in a preview SDK unnoticed | `build-setup.yml`, `rollout-steps.yml` | Now | Open |
-| Check whether `NuGetToolInstaller@1` is needed: `dotnet restore` does not use `nuget.exe` | `build-setup.yml` | Now | Open |
+| Remove `includePreviewVersions: true`: .NET 10 is released, and it can pull in a preview SDK unnoticed | `build-setup.yml`, `rollout-steps.yml` | Now | Done in `build-setup.yml` (log shows a 10.0.x SDK, no preview); `rollout-steps.yml` open |
+| Check whether `NuGetToolInstaller@1` is needed: `dotnet restore` does not use `nuget.exe` | `build-setup.yml` | Now | Done: removed, restore still green, so it was unused |
 | The long-paths registry step writes to `HKLM` and needs an admin agent; with a non-admin agent it belongs in the agent setup | `build-setup.yml` | Exercise 3 | Open |
 
 Also learned: the REST download with `api-version=5.1` works, so the server is at least Azure DevOps Server 2019 Update 1.
@@ -118,7 +118,85 @@ Docs: [PublishBuildArtifacts@1](https://learn.microsoft.com/en-us/azure/devops/p
 
 > Extract templates and parameters.
 
-_Commands, results, what surprised me._
+**Status:** In progress: `dotnet-build.yml` is done and used by both jobs. Next: `workspace: clean: outputs`, then `package-steps.yml` and `deploy-stage.yml`. Same approach as Exercise 1: work on my real pipeline, then add an anonymised sample under `walkthroughs/`.
+
+**Baseline to measure "40 percent shorter" against**
+
+| File | Lines | Non-blank, non-comment lines |
+| --- | --- | --- |
+| `azure-pipelines.yml` (sample of Exercise 1) | 117 | 81 |
+| `azure-pipelines.yml` (real) | _to count_ | _to count_ |
+
+Target: at most 70 lines in total, or about 48 that are not comments or blank. Count with `grep -cvE '^\s*(#|$)' azure-pipelines.yml`.
+
+**Server 2019 limits to check first** (lesson from Exercise 1: check the server version before picking a syntax)
+
+| Exercise asks for | On Server 2019 | Plan |
+| --- | --- | --- |
+| Typed template parameters (`- name:` / `type:`) | Not accepted: `rollout-steps.yml` already uses the mapping form for this reason | Done: mapping form in `build-setup.yml` and `dotnet-build.yml`, loads and runs |
+| `values:` so that a typo fails at queue time | Needs the list form, so most likely not available | Try a compile-time check in the template (a `${{ if }}` that inserts an invalid step when the value is not allowed). Write down whether it fails at queue time or at runtime |
+| `runTests` as a `boolean` | No types in the mapping form, so `false` may arrive as a string | Passed as strings (`'true'` / `'false'`) and compared with `eq(parameters.runTests, 'true')`: `'false'` skips the test step (checked in the log). Unquoted `false` not tested yet |
+| `paketBauen` as a checkbox (gap row 3) | Checkboxes are runtime parameters, which use the list form at the top of the pipeline; probably not on this server | Try it once. If the pipeline does not load, keep the variable and set the gap to "blocked by Server 2019" |
+
+**Planned split** (in the existing `azure-pipelines-templates/` folder, not a new `templates/`)
+
+| Template | Kind | Parameters | Replaces |
+| --- | --- | --- | --- |
+| `dotnet-build.yml` | steps | `solution`, `project`, `configuration` (`Release`), `buildArguments`, `runTests` (`'true'`) | `build-setup.yml` + build + test, used by both jobs. **Done** |
+| `package-steps.yml` | steps | `project`, `artifactName` | publish + version.txt + upload: the three copies of the `or(main, paketBauen)` condition and the two publish tasks |
+| `deploy-stage.yml` | stages | `environmentName`, `artifactName` | `deploy-linux-dev.yml`, so a later Deploy-Test stage is one `template:` line |
+
+**Carried over from Exercise 1**
+
+- [ ] `serverHost: '$(deployHost)'` in the deploy template (improvements table).
+- [ ] `workspace: clean: outputs` on both jobs; remove the PowerShell clean step (improvements table and gap row 4).
+- [ ] `paketBauen` as a runtime parameter, if the server allows it (gap row 3).
+
+**Done when**
+
+- [ ] The pipeline is at least 40 percent shorter (see the baseline).
+- [ ] A run on `dev` behaves the same as before: Build, then Deploy-Dev, with the same artifact names.
+- [x] `runTests: false` skips the test step (log shows it): the build job passes `'false'` and has no test step.
+- [ ] A wrong parameter value fails before any step runs: _queue time or runtime? write down what happened._
+- [ ] The expanded YAML has been checked ("Download full YAML", or the run log if this server does not offer it).
+- [ ] Stretch: an `object` parameter with a list of projects and `${{ each }}`.
+
+**Commands, results, what surprised me**
+
+Step 1: `build-setup.yml` and `dotnet-build.yml`
+
+- `build-setup.yml` lost `includePreviewVersions: true` and the `NuGetToolInstaller@1` step, and got a `solution` parameter for the restore instead of a typed-in `App.sln`.
+- New `dotnet-build.yml` (steps template, same folder): includes `build-setup.yml`, builds one project, and runs `dotnet test` only when `runTests` is `'true'`. `buildArguments` carries the build job's `-p:SourceRevisionId=$(Build.SourceVersion)`.
+- Both jobs call it instead of their own setup, build and test steps:
+
+```yaml
+# Build job: build only, the tests run in the other job
+- template: azure-pipelines-templates/dotnet-build.yml
+  parameters:
+    solution: 'App.sln'
+    project: '**/App.csproj'
+    configuration: '$(buildConfiguration)'
+    buildArguments: '-p:SourceRevisionId=$(Build.SourceVersion)'
+    runTests: 'false'
+
+# Test job: build and test (runTests defaults to 'true')
+- template: azure-pipelines-templates/dotnet-build.yml
+  parameters:
+    solution: 'App.sln'
+    project: '**/App.Tests.csproj'
+    configuration: '$(buildConfiguration)'
+```
+
+- `configuration: '$(buildConfiguration)'` is passed in both calls, so build and `publish --no-build` use the same value. With the template's own default, changing the variable to `Debug` would have made the publish step look for a build that does not exist.
+- Verified in a green run: both build steps use `--configuration Release`, the build job has no test step, the test job runs the tests, and the Dev deploy still works with the commit id in the footer.
+
+What surprised me:
+
+- My first green run still had the old build and test tasks next to the template, so everything was built and tested twice. Green does not mean "replaced": count the steps in the log.
+- A declared parameter that is never used is silent: `solution` was in `build-setup.yml` while the restore still had the file name typed in. Nothing fails, the parameter just does nothing.
+- `$(buildConfiguration)` can be passed as a template parameter: the `${{ }}` expansion copies the text `$(buildConfiguration)` into the step, and the agent fills it in at run time.
+
+Docs: [Template types and usage](https://learn.microsoft.com/en-us/azure/devops/pipelines/process/templates?view=azure-devops-2019), [Template expressions](https://learn.microsoft.com/en-us/azure/devops/pipelines/process/template-expressions?view=azure-devops-2019), [Runtime parameters](https://learn.microsoft.com/en-us/azure/devops/pipelines/process/runtime-parameters), [Expressions](https://learn.microsoft.com/en-us/azure/devops/pipelines/process/expressions?view=azure-devops-2019), [Workspace clean](https://learn.microsoft.com/en-us/azure/devops/pipelines/process/phases?view=azure-devops-2019#workspace).
 
 ## Exercise 3
 
