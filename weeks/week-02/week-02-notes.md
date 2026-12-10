@@ -39,7 +39,7 @@ Prod              separate pipeline (azure-pipelines-deploy.yml), started manual
 
 **Copy-pasted parts**
 
-- Within this pipeline: the version.txt script (twice, only the path differs), the publish task (twice) and the `or(main, paketBauen)` condition (three times).
+- Within this pipeline: the version.txt script (twice, only the path differs), the publish task (twice) and the `or(main, paketBauen)` condition (three times). All gone: one copy each since Exercise 1, and the condition is worked out once in `package-steps.yml` (Exercise 2).
 - In other repos: _to check._
 
 **Gaps against this week's topics**
@@ -118,7 +118,7 @@ Docs: [PublishBuildArtifacts@1](https://learn.microsoft.com/en-us/azure/devops/p
 
 > Extract templates and parameters.
 
-**Status:** In progress: `dotnet-build.yml` and `workspace: clean: outputs` are done. Next: `package-steps.yml`, then `deploy-stage.yml`. Same approach as Exercise 1: work on my real pipeline, then add an anonymised sample under `walkthroughs/`.
+**Status:** In progress: `dotnet-build.yml`, `workspace: clean: outputs` and `package-steps.yml` are done. Next: `deploy-stage.yml`. Same approach as Exercise 1: work on my real pipeline, then add an anonymised sample under `walkthroughs/`.
 
 **Baseline to measure "40 percent shorter" against**
 
@@ -143,7 +143,7 @@ Target: at most 70 lines in total, or about 48 that are not comments or blank. C
 | Template | Kind | Parameters | Replaces |
 | --- | --- | --- | --- |
 | `dotnet-build.yml` | steps | `solution`, `project`, `configuration` (`Release`), `buildArguments`, `runTests` (`'true'`) | `build-setup.yml` + build + test, used by both jobs. **Done** |
-| `package-steps.yml` | steps | `project`, `configuration`, `devArtifactName`, `prodArtifactName` | publish + version.txt + upload: the three copies of the `or(main, paketBauen)` condition and the two publish tasks. Decided: keep two upload tasks with fixed artifact names (no name computed at run time), so a dev build can never reach production |
+| `package-steps.yml` | steps | `project`, `configuration`, `devArtifactName`, `prodArtifactName` | publish + version.txt + upload: the three copies of the `or(main, paketBauen)` condition and the two publish tasks. Decided: keep two upload tasks with fixed artifact names (no name computed at run time), so a dev build can never reach production. **Done** |
 | `deploy-stage.yml` | stages | `environmentName`, `artifactName` | `deploy-linux-dev.yml`, so a later Deploy-Test stage is one `template:` line |
 
 **Carried over from Exercise 1**
@@ -202,11 +202,54 @@ workspace:
 - Verified in a green run: the log of each job shows the workspace being cleaned at the start. Server 2019 accepts `workspace:`.
 - The test job used to have no cleanup at all; now both jobs start from clean output folders.
 
+Step 3: `package-steps.yml`
+
+- New steps template with `project`, `configuration`, `devArtifactName` and `prodArtifactName`. It replaces the publish task, the version.txt script and the two upload tasks in the build job.
+- The rule "package on `dev`, on `main`, or with `paketBauen=true`" is worked out once, in a first PowerShell step that sets a runtime variable `packageApp` (`true`/`false`). The other steps only read it, so the `or(dev, main, paketBauen)` condition is gone instead of copied three times.
+- The two upload tasks stay separate, with fixed artifact names (option A). Only the yes/no answer is decided at run time, never the artifact name.
+
+```yaml
+# package-steps.yml, first step
+- task: PowerShell@2
+  displayName: 'Package: decide whether to package'
+  inputs:
+    targetType: inline
+    script: |
+      $branch = '$(Build.SourceBranch)'
+      # From the environment, not as $(paketBauen): see "What surprised me".
+      $paketBauen = "$env:PAKETBAUEN"
+      $package = ($branch -eq 'refs/heads/dev') -or ($branch -eq 'refs/heads/main') -or ($paketBauen -eq 'true')
+      Write-Host "Branch $branch, paketBauen '$paketBauen': package = $package"
+      Write-Host "##vso[task.setvariable variable=packageApp]$($package.ToString().ToLower())"
+
+# the other steps
+condition: and(succeeded(), eq(variables['packageApp'], 'true'))                         # publish, version.txt
+condition: and(succeeded(), eq(variables['packageApp'], 'true'), eq(variables['Build.SourceBranch'], 'refs/heads/dev'))  # Dev upload
+condition: and(succeeded(), eq(variables['packageApp'], 'true'), ne(variables['Build.SourceBranch'], 'refs/heads/dev'))  # production upload
+
+# build job in azure-pipelines.yml
+- template: azure-pipelines-templates/package-steps.yml
+  parameters:
+    project: '**/App.csproj'
+    configuration: '$(buildConfiguration)'
+    devArtifactName: 'app-dev-linux-x64'
+    prodArtifactName: 'app-linux-x64'
+```
+
+Verified in three runs:
+
+| Run | "decide" step | Result |
+| --- | --- | --- |
+| Feature branch | `package = False` | publish, version.txt and both uploads skipped, no artifact |
+| Feature branch, `paketBauen=true` at queue time | `package = True` | only `app-linux-x64` uploaded |
+| `dev` after the merge | `package = True` | only `app-dev-linux-x64` uploaded, Deploy-Dev worked |
+
 What surprised me:
 
 - My first green run still had the old build and test tasks next to the template, so everything was built and tested twice. Green does not mean "replaced": count the steps in the log.
 - A declared parameter that is never used is silent: `solution` was in `build-setup.yml` while the restore still had the file name typed in. Nothing fails, the parameter just does nothing.
 - `$(buildConfiguration)` can be passed as a template parameter: the `${{ }}` expansion copies the text `$(buildConfiguration)` into the step, and the agent fills it in at run time.
+- `$(name)` in a PowerShell script is text replacement before the script runs. When the variable is not set, the text `$(paketBauen)` stays, and inside double quotes PowerShell runs `$( … )` as a command: "The term 'paketBauen' is not recognized", and the step fails. Variables that may be missing are read with `$env:PAKETBAUEN` (every non-secret variable is also an environment variable, name in upper case), which is simply empty when unset. `$(name)` stays fine for variables that always exist, such as `$(Build.BuildId)`.
 
 Docs: [Template types and usage](https://learn.microsoft.com/en-us/azure/devops/pipelines/process/templates?view=azure-devops-2019), [Template expressions](https://learn.microsoft.com/en-us/azure/devops/pipelines/process/template-expressions?view=azure-devops-2019), [Runtime parameters](https://learn.microsoft.com/en-us/azure/devops/pipelines/process/runtime-parameters), [Expressions](https://learn.microsoft.com/en-us/azure/devops/pipelines/process/expressions?view=azure-devops-2019), [Workspace clean](https://learn.microsoft.com/en-us/azure/devops/pipelines/process/phases?view=azure-devops-2019#workspace).
 
