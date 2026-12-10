@@ -9,7 +9,6 @@ My result for [Exercise 1](../week-02-exercises.md#exercise-1-multi-stage-pipeli
 - On-prem Azure DevOps Server 2019, one self-hosted Windows agent in the pool `Default`. That is why it uses build artifacts, two fixed-name publish tasks and a PowerShell REST download (see the notes).
 - `dev`: build, tests, the Dev package (artifact `app-dev-linux-x64`) and an automatic rollout to the Dev server.
 - `main`: build, tests and the production package (artifact `app-linux-x64`). Production is a separate pipeline, started by hand.
-- Not shown: `rollout-steps.yml` (copy the package over SSH and run the deploy script on the server).
 
 ## azure-pipelines.yml
 
@@ -285,6 +284,127 @@ stages:
               incomingFolder: '/home/app-dev-deploy/incoming'
               keyVariable: 'deployKeyDev'
 ```
+
+## azure-pipelines-templates/rollout-steps.yml
+
+The shared rollout steps, included by the Dev deploy stage and by the production deploy pipeline: pack the package, copy it over SSH, and run the deploy script on the server.
+
+```yaml
+# Packs a finished package folder into a tar.gz and rolls it out to a Linux server over SSH. Used by the Dev stage
+# (deploy-linux-dev.yml) and by the production deploy (azure-pipelines-deploy.yml): one code path
+# for both, so what is tested on Dev is what runs on production.
+#
+# The actual rollout is done by the deploy script on the server (deploy/linux/app-deploy.sh). It belongs
+# to root and cannot be replaced from here -- that is why sudo may run it without a password.
+#
+# Parameters:
+#   packageFolder   folder that holds the published app and version.txt
+#   serverHost      address of the server
+#   serverHostKey   the line `ssh-keyscan -t ed25519 <host>` prints, without the host name (pinned, see below)
+#   serverUser      deploy user on the server (app-deploy or app-dev-deploy)
+#   deployScript    path of the deploy script on the server
+#   incomingFolder  inbox of the deploy user
+#   keyVariable     NAME of the secret pipeline variable that holds the private key, Base64-encoded
+
+# Mapping form: the on-prem Azure DevOps Server does not accept the list form (- name: x / type: string).
+# All parameters are required; an empty default makes a missing one fail loudly further down.
+parameters:
+  packageFolder: ''
+  serverHost: ''
+  serverHostKey: ''
+  serverUser: ''
+  deployScript: ''
+  incomingFolder: ''
+  keyVariable: ''
+
+steps:
+  # One archive instead of hundreds of single files over SFTP. The build id comes from version.txt in the package,
+  # not from an input: it is the one the script checks again on the server.
+  # The agent has no tar.exe (older than Windows 10 1803), so the archive is made by a small file-based C# app,
+  # which needs the .NET 10 SDK. The deploy jobs never install it themselves, so it is made sure of here instead
+  # of relying on whatever the agent happens to have.
+  - task: UseDotNet@2
+    displayName: 'Use .NET 10'
+    inputs:
+      version: 10.0.x
+      includePreviewVersions: true
+
+  - task: PowerShell@2
+    displayName: 'Pack the package'
+    env:
+      DOTNET_NOLOGO: 'true'
+      DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+    inputs:
+      targetType: inline
+      script: |
+        $ErrorActionPreference = 'Stop'
+        $app = '${{ parameters.packageFolder }}'
+        $version = Get-Content (Join-Path $app 'version.txt') -ErrorAction Stop
+        $id = ($version | Where-Object { $_ -like 'build=*' }) -replace '^build=', ''
+        if ($id -notmatch '^\d+$') { throw "version.txt in the package names no build id." }
+        $out = Join-Path "$(Build.ArtifactStagingDirectory)" 'upload'
+        New-Item -ItemType Directory -Force $out | Out-Null
+        $tar = Join-Path $out "app-$id.tar.gz"
+        dotnet run "$(Build.SourcesDirectory)\deploy\pipeline\package-tar.cs" -- $app $tar
+        if ($LASTEXITCODE -ne 0) { throw "Packing the package failed ($LASTEXITCODE)." }
+        Write-Host ($version -join ' | ')
+        Write-Host "##vso[task.setvariable variable=deployBuildId]$id"
+
+  # Git's OpenSSH instead of CopyFilesOverSSH@0/SSH@0: their Node/OpenSSL on Server 2019 fails already at the
+  # server's host key. The agent has Git for Windows with OpenSSH. The key therefore comes from a secret variable
+  # (Base64 of the private key), not from a service connection. The host key is pinned: a foreign server aborts
+  # instead of receiving the package.
+  # Exit codes of the script: 0 rolled out, 4 rolled back, otherwise an error.
+  - task: PowerShell@2
+    displayName: 'Roll out'
+    env:
+      DEPLOY_KEY: $(${{ parameters.keyVariable }})
+    inputs:
+      targetType: inline
+      # Git's ssh writes messages to stderr; with "stop" PowerShell would abort on them.
+      errorActionPreference: continue
+      script: |
+        $git = 'C:\Program Files\Git\usr\bin'
+        $key = "$env:DEPLOY_KEY".Trim()
+        if (-not $key -or $key -like '$(*') { throw "The secret variable ${{ parameters.keyVariable }} is missing (setup-deploy-user.sh, step 4)." }
+
+        # Everything in one folder, and only relative paths for ssh/scp: Git's tools read "C:" as a host name.
+        $work = Join-Path "$(Agent.TempDirectory)" 'rollout'
+        Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
+        New-Item -ItemType Directory $work | Out-Null
+        Push-Location $work
+        try {
+          [IO.File]::WriteAllBytes("$work\key", [Convert]::FromBase64String($key))
+          [IO.File]::WriteAllText("$work\known_hosts", "${{ parameters.serverHost }} ${{ parameters.serverHostKey }}`n")
+          Copy-Item "$(Build.ArtifactStagingDirectory)\upload\app-$(deployBuildId).tar.gz" $work
+          $options = '-i', 'key', '-o', 'IdentitiesOnly=yes', '-o', 'BatchMode=yes',
+                     '-o', 'StrictHostKeyChecking=yes', '-o', 'UserKnownHostsFile=known_hosts'
+          $target = '${{ parameters.serverUser }}@${{ parameters.serverHost }}'
+
+          & "$git\scp.exe" @options "app-$(deployBuildId).tar.gz" "${target}:${{ parameters.incomingFolder }}/"
+          if ($LASTEXITCODE -ne 0) { throw "Copying to the server failed ($LASTEXITCODE)." }
+
+          & "$git\ssh.exe" @options $target 'sudo ${{ parameters.deployScript }} $(deployBuildId)'
+          switch ($LASTEXITCODE) {
+            0 { Write-Host "Rolled out." }
+            4 { throw "Failed and rolled back -- the old version runs again." }
+            default { throw "${{ parameters.deployScript }} ended with $LASTEXITCODE." }
+          }
+        } finally {
+          Pop-Location
+          Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
+        }
+```
+
+Points worth knowing:
+
+- Old-style parameters (`name: ''`): Azure DevOps Server 2019 rejects the typed list form, so there are no types and no `values:` checks.
+- `${{ parameters.x }}` is filled in when the YAML is expanded; `$(x)` just before a step runs. `$(${{ parameters.keyVariable }})` combines both: the name at expansion time, the secret value at run time, masked.
+- `##vso[task.setvariable variable=deployBuildId]` hands the build id from the "Pack" step to the "Roll out" step.
+- Host key pinning: `StrictHostKeyChecking=yes` with a `known_hosts` file written from the parameter, so the package only goes to the server with exactly this key.
+- The key file lives in a temporary folder that `finally` deletes, whether the rollout succeeds or fails.
+- The deploy script on the server owns the rollback: exit code 4 means "failed, old version restored".
+- `includePreviewVersions: true` is here too; see the improvements table in the notes.
 
 **What to look at:**
 
