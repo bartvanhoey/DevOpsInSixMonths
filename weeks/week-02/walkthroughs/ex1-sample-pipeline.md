@@ -52,7 +52,7 @@ stages:
 
           # The commit goes into the assembly as SourceRevisionId: the footer shows its first 7 characters.
           - task: DotNetCoreCLI@2
-            displayName: 'Dotnet build App'
+            displayName: 'Build App (dotnet build)'
             inputs:
               command: build
               projects: '**/App.csproj'
@@ -62,7 +62,7 @@ stages:
           # Framework-dependent and without a RID: the .NET runtime comes from the server's package manager.
           # --no-build reuses the Release build above.
           - task: DotNetCoreCLI@2
-            displayName: 'Dotnet publish App'
+            displayName: 'Package App (dotnet publish)'
             condition: and(succeeded(), or(eq(variables['Build.SourceBranch'], 'refs/heads/dev'), eq(variables['Build.SourceBranch'], 'refs/heads/main'), eq(variables['paketBauen'], 'true')))
             inputs:
               command: publish
@@ -75,7 +75,7 @@ stages:
           # Tells you on the server which build runs: /opt/app/version.txt. The deploy script checks
           # that the build id in here is the one it was asked to roll out.
           - task: PowerShell@2
-            displayName: 'Write version into the package'
+            displayName: 'Write version.txt into the package'
             condition: and(succeeded(), or(eq(variables['Build.SourceBranch'], 'refs/heads/dev'), eq(variables['Build.SourceBranch'], 'refs/heads/main'), eq(variables['paketBauen'], 'true')))
             inputs:
               targetType: inline
@@ -93,7 +93,7 @@ stages:
           # tasks with fixed names rather than a conditional variable: Azure DevOps Server 2019 failed to load the
           # pipeline with ${{ if }} entries under variables.
           - task: PublishBuildArtifacts@1
-            displayName: 'Publish artifact: app-dev-linux-x64'
+            displayName: 'Upload artifact: app-dev-linux-x64'
             condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/dev'))
             inputs:
               PathtoPublish: '$(Build.ArtifactStagingDirectory)\app'
@@ -101,7 +101,7 @@ stages:
               publishLocation: 'Container'
 
           - task: PublishBuildArtifacts@1
-            displayName: 'Publish artifact: app-linux-x64'
+            displayName: 'Upload artifact: app-linux-x64'
             condition: and(succeeded(), ne(variables['Build.SourceBranch'], 'refs/heads/dev'), or(eq(variables['Build.SourceBranch'], 'refs/heads/main'), eq(variables['paketBauen'], 'true')))
             inputs:
               PathtoPublish: '$(Build.ArtifactStagingDirectory)\app'
@@ -116,7 +116,7 @@ stages:
           - template: azure-pipelines-templates/build-setup.yml
 
           - task: DotNetCoreCLI@2
-            displayName: 'Dotnet build App.Tests'
+            displayName: 'Build App.Tests (dotnet build)'
             inputs:
               command: build
               projects: '**/App.Tests.csproj'
@@ -124,7 +124,7 @@ stages:
 
           # A red test stops the package and the Dev rollout: the build job and the Deploy stage depend on it.
           - task: DotNetCoreCLI@2
-            displayName: 'Dotnet run Unit Tests'
+            displayName: 'Run unit tests (dotnet test)'
             inputs:
               command: test
               projects: '**/App.Tests.csproj'

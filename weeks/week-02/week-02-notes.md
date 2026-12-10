@@ -12,6 +12,20 @@
 
 The resulting pipeline and its Dev deploy stage, anonymised, are in [ex1-sample-pipeline.md](walkthroughs/ex1-sample-pipeline.md).
 
+**Improvements found while walking through the sample, step by step**
+
+| Improvement | Where | Fix it in | Status |
+| --- | --- | --- | --- |
+| Display names that say what a step produces: "Package App (dotnet publish)" and "Upload artifact: …", so packaging and uploading cannot be mixed up | All steps | Now | Done on the sample page; real pipeline open |
+| `serverHost: '$(deployHost)'` instead of typing the server address twice | Deploy template | Exercise 2 | Open |
+| `workspace: clean: outputs` on both jobs; today only the build job cleans `bin`/`obj` | Both jobs | Exercise 2 (gap row 4) | Open |
+| `--no-build` on `dotnet test`, so the tests are compiled once | Test job | Exercise 4 (gap row 5) | Open |
+| Remove `includePreviewVersions: true`: .NET 10 is released, and it can pull in a preview SDK unnoticed | `build-setup.yml` | Now | Open |
+| Check whether `NuGetToolInstaller@1` is needed: `dotnet restore` does not use `nuget.exe` | `build-setup.yml` | Now | Open |
+| The long-paths registry step writes to `HKLM` and needs an admin agent; with a non-admin agent it belongs in the agent setup | `build-setup.yml` | Exercise 3 | Open |
+
+Also learned: the REST download with `api-version=5.1` works, so the server is at least Azure DevOps Server 2019 Update 1.
+
 **Session 1 write-down: my current .NET pipeline, one line per stage and job**
 
 ```text
