@@ -18,7 +18,7 @@ The resulting pipeline and its Dev deploy stage, anonymised, are in [ex1-sample-
 | --- | --- | --- | --- |
 | Display names that say what a step produces: "Package App (dotnet publish)" and "Upload artifact: …", so packaging and uploading cannot be mixed up | All steps | Now | Done on the sample page and in the real pipeline ("Package: …", "Upload: …") |
 | `serverHost: '$(deployHost)'` instead of typing the server address twice | Deploy template | Exercise 2 | Open |
-| `workspace: clean: outputs` on both jobs; today only the build job cleans `bin`/`obj` | Both jobs | Exercise 2 (gap row 4) | Open |
+| `workspace: clean: outputs` on both jobs; today only the build job cleans `bin`/`obj` | Both jobs | Exercise 2 (gap row 4) | Done: PowerShell clean step removed, both jobs clean their outputs |
 | `--no-build` on `dotnet test`, so the tests are compiled once | Test job | Exercise 4 (gap row 5) | Open |
 | Remove `includePreviewVersions: true`: .NET 10 is released, and it can pull in a preview SDK unnoticed | `build-setup.yml`, `rollout-steps.yml` | Now | Done in `build-setup.yml` (log shows a 10.0.x SDK, no preview); `rollout-steps.yml` open |
 | Check whether `NuGetToolInstaller@1` is needed: `dotnet restore` does not use `nuget.exe` | `build-setup.yml` | Now | Done: removed, restore still green, so it was unused |
@@ -49,7 +49,7 @@ Prod              separate pipeline (azure-pipelines-deploy.yml), started manual
 | Prod artifact published even when tests fail: the build and test jobs run in parallel and neither depends on the other | Real: a broken build could reach production | Now | Done: `dependsOn` on the build job, verified in the real pipeline |
 | Dev package stays on the agent's disk instead of being a pipeline artifact (build once, deploy many) | Low while the `Default` pool has one agent; breaks with a second agent | Exercise 1 | Done: build artifact + REST download, verified by a deploy to the Dev server after a merge into `dev` |
 | `paketBauen` is a loose variable; as a boolean runtime parameter it would be a checkbox, checked at queue time | None: convenience and input checking | Exercise 2 | Open |
-| PowerShell cleanup step could become `workspace: clean: outputs` on the job | None: tidier, not safer | Exercise 2 | Open |
+| PowerShell cleanup step could become `workspace: clean: outputs` on the job | None: tidier, not safer | Exercise 2 | Done: `workspace: clean: outputs` on both jobs, verified in a green run |
 | No NuGet cache, `dotnet test` rebuilds (no `--no-build`), no PR validation build | None: costs time; a PR build catches bugs before they merge | Exercise 4 | Open |
 
 **Fix for the first gap:** the build job waits for the tests, so a red test skips it and no artifact is published.
@@ -118,7 +118,7 @@ Docs: [PublishBuildArtifacts@1](https://learn.microsoft.com/en-us/azure/devops/p
 
 > Extract templates and parameters.
 
-**Status:** In progress: `dotnet-build.yml` is done and used by both jobs. Next: `workspace: clean: outputs`, then `package-steps.yml` and `deploy-stage.yml`. Same approach as Exercise 1: work on my real pipeline, then add an anonymised sample under `walkthroughs/`.
+**Status:** In progress: `dotnet-build.yml` and `workspace: clean: outputs` are done. Next: `package-steps.yml`, then `deploy-stage.yml`. Same approach as Exercise 1: work on my real pipeline, then add an anonymised sample under `walkthroughs/`.
 
 **Baseline to measure "40 percent shorter" against**
 
@@ -143,13 +143,13 @@ Target: at most 70 lines in total, or about 48 that are not comments or blank. C
 | Template | Kind | Parameters | Replaces |
 | --- | --- | --- | --- |
 | `dotnet-build.yml` | steps | `solution`, `project`, `configuration` (`Release`), `buildArguments`, `runTests` (`'true'`) | `build-setup.yml` + build + test, used by both jobs. **Done** |
-| `package-steps.yml` | steps | `project`, `artifactName` | publish + version.txt + upload: the three copies of the `or(main, paketBauen)` condition and the two publish tasks |
+| `package-steps.yml` | steps | `project`, `configuration`, `devArtifactName`, `prodArtifactName` | publish + version.txt + upload: the three copies of the `or(main, paketBauen)` condition and the two publish tasks. Decided: keep two upload tasks with fixed artifact names (no name computed at run time), so a dev build can never reach production |
 | `deploy-stage.yml` | stages | `environmentName`, `artifactName` | `deploy-linux-dev.yml`, so a later Deploy-Test stage is one `template:` line |
 
 **Carried over from Exercise 1**
 
 - [ ] `serverHost: '$(deployHost)'` in the deploy template (improvements table).
-- [ ] `workspace: clean: outputs` on both jobs; remove the PowerShell clean step (improvements table and gap row 4).
+- [x] `workspace: clean: outputs` on both jobs; remove the PowerShell clean step (improvements table and gap row 4).
 - [ ] `paketBauen` as a runtime parameter, if the server allows it (gap row 3).
 
 **Done when**
@@ -189,6 +189,18 @@ Step 1: `build-setup.yml` and `dotnet-build.yml`
 
 - `configuration: '$(buildConfiguration)'` is passed in both calls, so build and `publish --no-build` use the same value. With the template's own default, changing the variable to `Debug` would have made the publish step look for a build that does not exist.
 - Verified in a green run: both build steps use `--configuration Release`, the build job has no test step, the test job runs the tests, and the Dev deploy still works with the commit id in the footer.
+
+Step 2: `workspace: clean: outputs`
+
+- The PowerShell step that deleted `bin`/`obj` is gone from the build job. Both jobs now have, under `pool:`:
+
+```yaml
+workspace:
+  clean: outputs
+```
+
+- Verified in a green run: the log of each job shows the workspace being cleaned at the start. Server 2019 accepts `workspace:`.
+- The test job used to have no cleanup at all; now both jobs start from clean output folders.
 
 What surprised me:
 
