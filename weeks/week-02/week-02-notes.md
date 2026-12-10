@@ -10,6 +10,8 @@
 
 **Status:** Done, adapted to my real pipeline instead of a new one. A run on a feature branch shows Build only (the Deploy stage runs only on `dev`), and the Deploy stage deploys the artifact built in Build without rebuilding. Different by design: `main` has no deploy stage, because production is a separate pipeline started by hand. Stretch (Deploy-Test in parallel) skipped.
 
+The resulting pipeline and its Dev deploy stage, anonymised, are in [ex1-sample-pipeline.md](walkthroughs/ex1-sample-pipeline.md).
+
 **Session 1 write-down: my current .NET pipeline, one line per stage and job**
 
 ```text
