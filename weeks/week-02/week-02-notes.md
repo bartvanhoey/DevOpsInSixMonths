@@ -20,7 +20,7 @@ The resulting pipeline and its Dev deploy stage, anonymised, are in [ex1-sample-
 | `serverHost: '$(deployHost)'` instead of typing the server address twice | Deploy template | Exercise 2 | Open |
 | `workspace: clean: outputs` on both jobs; today only the build job cleans `bin`/`obj` | Both jobs | Exercise 2 (gap row 4) | Open |
 | `--no-build` on `dotnet test`, so the tests are compiled once | Test job | Exercise 4 (gap row 5) | Open |
-| Remove `includePreviewVersions: true`: .NET 10 is released, and it can pull in a preview SDK unnoticed | `build-setup.yml` | Now | Open |
+| Remove `includePreviewVersions: true`: .NET 10 is released, and it can pull in a preview SDK unnoticed | `build-setup.yml`, `rollout-steps.yml` | Now | Open |
 | Check whether `NuGetToolInstaller@1` is needed: `dotnet restore` does not use `nuget.exe` | `build-setup.yml` | Now | Open |
 | The long-paths registry step writes to `HKLM` and needs an admin agent; with a non-admin agent it belongs in the agent setup | `build-setup.yml` | Exercise 3 | Open |
 
