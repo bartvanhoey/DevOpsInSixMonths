@@ -118,7 +118,54 @@ Docs: [PublishBuildArtifacts@1](https://learn.microsoft.com/en-us/azure/devops/p
 
 > Extract templates and parameters.
 
-_Commands, results, what surprised me._
+**Status:** Not started. Same approach as Exercise 1: work on my real pipeline, then add an anonymised sample under `walkthroughs/`.
+
+**Baseline to measure "40 percent shorter" against**
+
+| File | Lines | Non-blank, non-comment lines |
+| --- | --- | --- |
+| `azure-pipelines.yml` (sample of Exercise 1) | 117 | 81 |
+| `azure-pipelines.yml` (real) | _to count_ | _to count_ |
+
+Target: at most 70 lines in total, or about 48 that are not comments or blank. Count with `grep -cvE '^\s*(#|$)' azure-pipelines.yml`.
+
+**Server 2019 limits to check first** (lesson from Exercise 1: check the server version before picking a syntax)
+
+| Exercise asks for | On Server 2019 | Plan |
+| --- | --- | --- |
+| Typed template parameters (`- name:` / `type:`) | Not accepted: `rollout-steps.yml` already uses the mapping form for this reason | Mapping form (`project: ''`) with empty defaults, as in `rollout-steps.yml` |
+| `values:` so that a typo fails at queue time | Needs the list form, so most likely not available | Try a compile-time check in the template (a `${{ if }}` that inserts an invalid step when the value is not allowed). Write down whether it fails at queue time or at runtime |
+| `runTests` as a `boolean` | No types in the mapping form, so `false` may arrive as a string | Test `${{ if eq(parameters.runTests, true) }}` with both `false` and `'false'` and check the log |
+| `paketBauen` as a checkbox (gap row 3) | Checkboxes are runtime parameters, which use the list form at the top of the pipeline; probably not on this server | Try it once. If the pipeline does not load, keep the variable and set the gap to "blocked by Server 2019" |
+
+**Planned split** (in the existing `azure-pipelines-templates/` folder, not a new `templates/`)
+
+| Template | Kind | Parameters | Replaces |
+| --- | --- | --- | --- |
+| `dotnet-build.yml` | steps | `project`, `configuration` (`Release`), `runTests` (`true`) | `build-setup.yml` + build + test, used by both jobs |
+| `package-steps.yml` | steps | `project`, `artifactName` | publish + version.txt + upload: the three copies of the `or(main, paketBauen)` condition and the two publish tasks |
+| `deploy-stage.yml` | stages | `environmentName`, `artifactName` | `deploy-linux-dev.yml`, so a later Deploy-Test stage is one `template:` line |
+
+**Carried over from Exercise 1**
+
+- [ ] `serverHost: '$(deployHost)'` in the deploy template (improvements table).
+- [ ] `workspace: clean: outputs` on both jobs; remove the PowerShell clean step (improvements table and gap row 4).
+- [ ] `paketBauen` as a runtime parameter, if the server allows it (gap row 3).
+
+**Done when**
+
+- [ ] The pipeline is at least 40 percent shorter (see the baseline).
+- [ ] A run on `dev` behaves the same as before: Build, then Deploy-Dev, with the same artifact names.
+- [ ] `runTests: false` skips the test step (log shows it).
+- [ ] A wrong parameter value fails before any step runs: _queue time or runtime? write down what happened._
+- [ ] The expanded YAML has been checked ("Download full YAML", or the run log if this server does not offer it).
+- [ ] Stretch: an `object` parameter with a list of projects and `${{ each }}`.
+
+**Commands, results, what surprised me**
+
+_To fill in._
+
+Docs: [Template types and usage](https://learn.microsoft.com/en-us/azure/devops/pipelines/process/templates?view=azure-devops-2019), [Template expressions](https://learn.microsoft.com/en-us/azure/devops/pipelines/process/template-expressions?view=azure-devops-2019), [Runtime parameters](https://learn.microsoft.com/en-us/azure/devops/pipelines/process/runtime-parameters), [Expressions](https://learn.microsoft.com/en-us/azure/devops/pipelines/process/expressions?view=azure-devops-2019), [Workspace clean](https://learn.microsoft.com/en-us/azure/devops/pipelines/process/phases?view=azure-devops-2019#workspace).
 
 ## Exercise 3
 
