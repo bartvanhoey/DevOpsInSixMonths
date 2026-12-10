@@ -25,5 +25,5 @@ jobs:
       - name: Check links
         uses: lycheeverse/lychee-action@v2
         with:
-          args: --include-fragments --no-progress --max-retries 3 --accept "200..=299,403,429" --user-agent "Mozilla/5.0" "README.md" "cheatsheet.md" "weeks/**/*.md"
+          args: --include-fragments --no-progress --max-retries 3 --retry-wait-time 10 --timeout 30 --accept "200..=299,403,429" --user-agent "Mozilla/5.0" "README.md" "cheatsheet.md" "weeks/**/*.md"
           fail: true
