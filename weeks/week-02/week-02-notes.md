@@ -118,7 +118,7 @@ Docs: [PublishBuildArtifacts@1](https://learn.microsoft.com/en-us/azure/devops/p
 
 > Extract templates and parameters.
 
-**Status:** The refactoring is done and runs green on `dev`: `dotnet-build.yml`, `workspace: clean: outputs`, `package-steps.yml` and `deploy-stage.yml`. Not tried yet: the wrong-value check and the expanded YAML (see "Done when"); the stretch and `paketBauen` as a checkbox are optional.
+**Status:** Done, adapted to my real pipeline and green on `dev`: `dotnet-build.yml`, `workspace: clean: outputs`, `package-steps.yml` and `deploy-stage.yml`. Skipped: the wrong-value check, the expanded-YAML check, the stretch and `paketBauen` as a checkbox (see "Done when"; the plans are there if I come back to them).
 
 The resulting pipeline and its templates, anonymised, are in [ex2-templates.md](walkthroughs/ex2-templates.md).
 
@@ -152,14 +152,14 @@ Target: at most 70 lines in total, or about 48 that are not comments or blank. C
 
 - [x] `serverHost: '$(deployHost)'` in the deploy template (improvements table).
 - [x] `workspace: clean: outputs` on both jobs; remove the PowerShell clean step (improvements table and gap row 4).
-- [ ] `paketBauen` as a runtime parameter, if the server allows it (gap row 3).
+- [ ] Skipped: `paketBauen` as a runtime parameter, if the server allows it (gap row 3). Runtime parameters need the list form, which Server 2019 most likely rejects; not tried.
 
 **Done when**
 
 - [x] The pipeline is at least 40 percent shorter (see the baseline): 117 to 69 lines (41 percent); without comments and blanks 81 to 49 (40 percent, one line above the target of 48).
 - [x] A run on `dev` behaves the same as before: Build, then Deploy-Dev, with the same artifact names.
 - [x] `runTests: false` skips the test step (log shows it): the build job passes `'false'` and has no test step.
-- [ ] A wrong parameter value fails before any step runs. Not tried yet. Plan, since `values:` does not exist on Server 2019: a compile-time guard at the top of `deploy-stage.yml` that inserts a template that does not exist when the value is not allowed, so the file name is the error message. Then queue a run with `environmentName: 'Dve'` and write down whether it fails at queue time or at run time, and the error text.
+- [ ] Skipped: a wrong parameter value fails before any step runs. Not tried. Plan, since `values:` does not exist on Server 2019: a compile-time guard at the top of `deploy-stage.yml` that inserts a template that does not exist when the value is not allowed, so the file name is the error message. Then queue a run with `environmentName: 'Dve'` and write down whether it fails at queue time or at run time, and the error text.
 
   ```yaml
   stages:
@@ -167,8 +167,8 @@ Target: at most 70 lines in total, or about 48 that are not comments or blank. C
       - template: environmentName-must-be-Dev-or-Test.yml
   ```
 
-- [ ] The expanded YAML has been checked ("Download full YAML", or the run log if this server does not offer it). Not done yet; what to look for: stage `Deploy_Dev`, the real artifact name in the download step, and the address instead of `$(deployHost)` in the pre-flight step.
-- [ ] Stretch: an `object` parameter with a list of projects and `${{ each }}`.
+- [ ] Skipped: the expanded YAML has been checked ("Download full YAML", or the run log if this server does not offer it). Not done; what to look for: stage `Deploy_Dev`, the real artifact name in the download step, and the address instead of `$(deployHost)` in the pre-flight step.
+- [ ] Skipped: stretch, an `object` parameter with a list of projects and `${{ each }}`. The pipeline builds one app and one test project, so there is no list to loop over.
 
 **Commands, results, what surprised me**
 
