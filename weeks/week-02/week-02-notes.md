@@ -17,7 +17,7 @@ The resulting pipeline and its Dev deploy stage, anonymised, are in [ex1-sample-
 | Improvement | Where | Fix it in | Status |
 | --- | --- | --- | --- |
 | Display names that say what a step produces: "Package App (dotnet publish)" and "Upload artifact: …", so packaging and uploading cannot be mixed up | All steps | Now | Done on the sample page and in the real pipeline ("Package: …", "Upload: …") |
-| `serverHost: '$(deployHost)'` instead of typing the server address twice | Deploy template | Exercise 2 | Open |
+| `serverHost: '$(deployHost)'` instead of typing the server address twice | Deploy template | Exercise 2 | Done in `deploy-stage.yml`: the address is a parameter, set once as the stage variable `deployHost` |
 | `workspace: clean: outputs` on both jobs; today only the build job cleans `bin`/`obj` | Both jobs | Exercise 2 (gap row 4) | Done: PowerShell clean step removed, both jobs clean their outputs |
 | `--no-build` on `dotnet test`, so the tests are compiled once | Test job | Exercise 4 (gap row 5) | Open |
 | Remove `includePreviewVersions: true`: .NET 10 is released, and it can pull in a preview SDK unnoticed | `build-setup.yml`, `rollout-steps.yml` | Now | Done in `build-setup.yml` (log shows a 10.0.x SDK, no preview); `rollout-steps.yml` open |
@@ -118,14 +118,14 @@ Docs: [PublishBuildArtifacts@1](https://learn.microsoft.com/en-us/azure/devops/p
 
 > Extract templates and parameters.
 
-**Status:** In progress: `dotnet-build.yml`, `workspace: clean: outputs` and `package-steps.yml` are done. Next: `deploy-stage.yml`. Same approach as Exercise 1: work on my real pipeline, then add an anonymised sample under `walkthroughs/`.
+**Status:** In progress: all four template steps are done (`dotnet-build.yml`, `workspace: clean: outputs`, `package-steps.yml`, `deploy-stage.yml`). Still open: the wrong-value check, the expanded YAML and the stretch. Same approach as Exercise 1: work on my real pipeline, then add an anonymised sample under `walkthroughs/`.
 
 **Baseline to measure "40 percent shorter" against**
 
 | File | Lines | Non-blank, non-comment lines |
 | --- | --- | --- |
 | `azure-pipelines.yml` (sample of Exercise 1) | 117 | 81 |
-| `azure-pipelines.yml` (real) | _to count_ | _to count_ |
+| `azure-pipelines.yml` (real, after step 4) | 69 | 49 |
 
 Target: at most 70 lines in total, or about 48 that are not comments or blank. Count with `grep -cvE '^\s*(#|$)' azure-pipelines.yml`.
 
@@ -144,18 +144,18 @@ Target: at most 70 lines in total, or about 48 that are not comments or blank. C
 | --- | --- | --- | --- |
 | `dotnet-build.yml` | steps | `solution`, `project`, `configuration` (`Release`), `buildArguments`, `runTests` (`'true'`) | `build-setup.yml` + build + test, used by both jobs. **Done** |
 | `package-steps.yml` | steps | `project`, `configuration`, `devArtifactName`, `prodArtifactName` | publish + version.txt + upload: the three copies of the `or(main, paketBauen)` condition and the two publish tasks. Decided: keep two upload tasks with fixed artifact names (no name computed at run time), so a dev build can never reach production. **Done** |
-| `deploy-stage.yml` | stages | `environmentName`, `artifactName` | `deploy-linux-dev.yml`, so a later Deploy-Test stage is one `template:` line |
+| `deploy-stage.yml` | stages | `environmentName`, `artifactName`, plus `branch`, `deployHost`, `serverHostKey`, `serverUser`, `deployScript`, `incomingFolder`, `keyVariable` | `deploy-linux-dev.yml`, so a later Deploy-Test stage is one `template:` call. **Done** |
 
 **Carried over from Exercise 1**
 
-- [ ] `serverHost: '$(deployHost)'` in the deploy template (improvements table).
+- [x] `serverHost: '$(deployHost)'` in the deploy template (improvements table).
 - [x] `workspace: clean: outputs` on both jobs; remove the PowerShell clean step (improvements table and gap row 4).
 - [ ] `paketBauen` as a runtime parameter, if the server allows it (gap row 3).
 
 **Done when**
 
-- [ ] The pipeline is at least 40 percent shorter (see the baseline).
-- [ ] A run on `dev` behaves the same as before: Build, then Deploy-Dev, with the same artifact names.
+- [x] The pipeline is at least 40 percent shorter (see the baseline): 117 to 69 lines (41 percent); without comments and blanks 81 to 49 (40 percent, one line above the target of 48).
+- [x] A run on `dev` behaves the same as before: Build, then Deploy-Dev, with the same artifact names.
 - [x] `runTests: false` skips the test step (log shows it): the build job passes `'false'` and has no test step.
 - [ ] A wrong parameter value fails before any step runs: _queue time or runtime? write down what happened._
 - [ ] The expanded YAML has been checked ("Download full YAML", or the run log if this server does not offer it).
@@ -244,10 +244,58 @@ Verified in three runs:
 | Feature branch, `paketBauen=true` at queue time | `package = True` | only `app-linux-x64` uploaded |
 | `dev` after the merge | `package = True` | only `app-dev-linux-x64` uploaded, Deploy-Dev worked |
 
+Step 4: `deploy-stage.yml`
+
+- `deploy-linux-dev.yml` became the stages template `deploy-stage.yml`; the old file is deleted. The stage is now `Deploy_<environmentName>` (display name `Deploy-Dev`), the job `DeployToLinux_<environmentName>`.
+- Two parameters were not enough: the host, host key, deploy user, deploy script, inbox and key variable differ per server. Left in the template, a Test server would mean a copy of it. So they are parameters too, plus `branch` for the stage condition. Mapping form, empty defaults.
+- The download step reads `${{ parameters.artifactName }}`, so the artifact name is no longer typed into the step.
+- Open item from Exercise 1 done: the address is set once as the stage variable `deployHost`, and the rollout gets `serverHost: '$(deployHost)'`.
+
+```yaml
+# deploy-stage.yml (excerpt)
+stages:
+  - stage: Deploy_${{ parameters.environmentName }}
+    displayName: 'Deploy-${{ parameters.environmentName }}'
+    dependsOn: Build
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], '${{ parameters.branch }}'))
+    variables:
+      - name: publishRoot
+        value: '$(Agent.TempDirectory)/${{ parameters.artifactName }}'
+      - name: deployHost
+        value: '${{ parameters.deployHost }}'
+    jobs:
+      - job: DeployToLinux_${{ parameters.environmentName }}
+        steps:
+          # checkout, REST download, pre-flight, then:
+          - template: rollout-steps.yml
+            parameters:
+              packageFolder: '$(publishRoot)'
+              serverHost: '$(deployHost)'
+              serverHostKey: '${{ parameters.serverHostKey }}'
+              # serverUser, deployScript, incomingFolder, keyVariable passed on the same way
+
+# end of azure-pipelines.yml
+- template: azure-pipelines-templates/deploy-stage.yml
+  parameters:
+    environmentName: 'Dev'
+    artifactName: 'app-dev-linux-x64'   # same as devArtifactName in the Build stage
+    branch: 'refs/heads/dev'
+    deployHost: '192.0.2.10'
+    serverHostKey: 'ssh-ed25519 <the server host key>'
+    serverUser: 'app-dev-deploy'
+    deployScript: '/usr/local/sbin/app-dev-deploy'
+    incomingFolder: '/home/app-dev-deploy/incoming'
+    keyVariable: 'deployKeyDev'
+```
+
+- Verified in a green run on `dev`: Build, then Deploy-Dev; the download step fetched `app-dev-linux-x64`, the same name the Build stage uploaded, and the rollout to the Dev server succeeded.
+- The pipeline file did not get shorter from this step (one line became a twelve-line call); the gain is that a second environment is one more call instead of a copied 100-line file.
+
 What surprised me:
 
 - My first green run still had the old build and test tasks next to the template, so everything was built and tested twice. Green does not mean "replaced": count the steps in the log.
 - A declared parameter that is never used is silent: `solution` was in `build-setup.yml` while the restore still had the file name typed in. Nothing fails, the parameter just does nothing.
+- `serverHost: '$(deployHost)'` works through two template levels: `${{ parameters.serverHost }}` copies the text `$(deployHost)` into the rollout script, and the agent replaces it with the stage variable before PowerShell runs.
 - `$(buildConfiguration)` can be passed as a template parameter: the `${{ }}` expansion copies the text `$(buildConfiguration)` into the step, and the agent fills it in at run time.
 - `$(name)` in a PowerShell script is text replacement before the script runs. When the variable is not set, the text `$(paketBauen)` stays, and inside double quotes PowerShell runs `$( … )` as a command: "The term 'paketBauen' is not recognized", and the step fails. Variables that may be missing are read with `$env:PAKETBAUEN` (every non-secret variable is also an environment variable, name in upper case), which is simply empty when unset. `$(name)` stays fine for variables that always exist, such as `$(Build.BuildId)`.
 
