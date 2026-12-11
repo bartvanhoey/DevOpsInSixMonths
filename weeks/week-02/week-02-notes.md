@@ -22,7 +22,7 @@ The resulting pipeline and its Dev deploy stage, anonymised, are in [ex1-sample-
 | `--no-build` on `dotnet test`, so the tests are compiled once | Test job | Exercise 4 (gap row 5) | Open |
 | Remove `includePreviewVersions: true`: .NET 10 is released, and it can pull in a preview SDK unnoticed | `build-setup.yml`, `rollout-steps.yml` | Now | Done in `build-setup.yml` (log shows a 10.0.x SDK, no preview); `rollout-steps.yml` open |
 | Check whether `NuGetToolInstaller@1` is needed: `dotnet restore` does not use `nuget.exe` | `build-setup.yml` | Now | Done: removed, restore still green, so it was unused |
-| The long-paths registry step writes to `HKLM` and needs an admin agent; with a non-admin agent it belongs in the agent setup | `build-setup.yml` | Exercise 3 | Open |
+| The long-paths registry step writes to `HKLM` and needs an admin agent; with a non-admin agent it belongs in the agent setup | `build-setup.yml` | Exercise 3 | Open: Exercise 3 skipped, agent account not checked |
 
 Also learned: the REST download with `api-version=5.1` works, so the server is at least Azure DevOps Server 2019 Update 1.
 
@@ -314,7 +314,32 @@ Docs: [Template types and usage](https://learn.microsoft.com/en-us/azure/devops/
 
 > Variable group, environment and approval.
 
-_Commands, results, what surprised me._
+**Status:** Skipped. Environments do not exist on my server, and moving the deploy key into a variable group would have meant replacing the key of a working Dev deploy. I did not want to risk the pipeline for an exercise. Nothing in the pipeline was changed.
+
+**What I found before stopping**
+
+| Step | On Azure DevOps Server 2019 | Result |
+| --- | --- | --- |
+| Variable group with a plain and a secret variable | The Library (Bibliothek) exists | Blocked by the key length, see below |
+| Use both in the pipeline, secret only through `env:` | Works in principle | Not done. `rollout-steps.yml` already passes the deploy key only through `env: DEPLOY_KEY` |
+| Environments, `deployment:` jobs, approval on `prod` | No Environments hub: the Pipelines menu has Builds, Releases, Library, Task groups and Deployment groups. Environments arrived with Server 2020 | Blocked by Server 2019. The only approvals here are pre-deployment approvals in classic Releases |
+| Agent as a non-admin service | The agent is a Windows service, so the check is the service account, not `ps` | Not checked. Command for later: `Get-CimInstance Win32_Service -Filter "Name like 'vstsagent%'" \| Select-Object Name, StartName, State` |
+
+**What surprised me**
+
+- A variable in a variable group may hold at most 4096 characters ("Die Länge der Variablen … ist ungültig"). The deploy key is RSA 4096 in PEM format: 3243 characters as a file, about 4300 as Base64, so it does not fit. As a secret pipeline variable it is accepted. The error message suggests Azure Key Vault or secure files; Key Vault means Azure, and `DownloadSecureFile@1` is a Node task that talks to the server, so it would probably fail the TLS handshake like `DownloadBuildArtifacts@0`.
+- The PEM format is a leftover: the setup script made it for the old `SSH@0` / `CopyFilesOverSSH@0` tasks. Since the rollout uses Git's OpenSSH, an ed25519 key works, and its Base64 is about 550 characters.
+- A secret cannot be read back from the pipeline settings; it shows only `***`. The source is the key file the setup script wrote. I had two files with the same name (one in WSL, one in my Windows profile) holding different keys. The fingerprints (`ssh-keygen -lf`) of the two files, compared with `sudo ssh-keygen -lf ~app-dev-deploy/.ssh/authorized_keys` on the server, showed which one the Dev deploy uses.
+- What belongs in the Library and what in Git: secrets in the Library (one place to rotate, shared by several pipelines, own permissions per group, for example a separate group for the production key). Plain settings such as the server address are better in Git, where a change is reviewed and versioned.
+
+**The way back in, if I pick it up again**
+
+1. New ed25519 key for `app-dev-deploy`; add its public key to `authorized_keys` next to the old one, with the same options in front.
+2. Put its Base64 into a variable group as secret `deployKeyDev`; rename the old pipeline variable so the run can only use the group.
+3. Green run on `dev`, then remove the old RSA key from the server, the pipeline settings and my PC.
+4. In the setup script, `ssh-keygen -t ed25519` instead of `-t rsa -b 4096 -m PEM`.
+
+Docs: [Variable groups](https://learn.microsoft.com/en-us/azure/devops/pipelines/library/variable-groups?view=azure-devops-2019), [Secret variables](https://learn.microsoft.com/en-us/azure/devops/pipelines/process/variables?view=azure-devops-2019#secret-variables), [Azure DevOps Server 2020 release notes (environments)](https://learn.microsoft.com/en-us/azure/devops/server/release-notes/azuredevops2020).
 
 ## Exercise 4
 
