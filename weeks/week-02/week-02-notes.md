@@ -345,7 +345,33 @@ Docs: [Variable groups](https://learn.microsoft.com/en-us/azure/devops/pipelines
 
 > NuGet caching and PR validation.
 
-_Commands, results, what surprised me._
+**Status:** In progress. Parts 1–2 (NuGet cache) skipped: `Cache@2` does not exist on my server. Part 3 (branch policy on `main`) is next, then part 4 (PR builds skip the deploy stages).
+
+| Part | On Azure DevOps Server 2019 | Result |
+| --- | --- | --- |
+| 1. `Cache@2` step for the NuGet packages folder | Pipeline caching arrived with Server 2020 | Skipped |
+| 2. Restore timings, cache miss and cache hit | Depends on part 1 | Skipped. Optional on my own PC, see below |
+| 3. Branch policy on `main`: build validation, a reviewer, no direct push | Branch policies exist | Open |
+| 4. PR builds skip the deploy stages | A runtime `condition:` on `Build.Reason` works; only `${{ if }}` under `variables:` fails here | Open |
+
+**Why skipping the cache is not a real loss here**
+
+- `Cache@2` is built for Microsoft-hosted agents: every run gets a fresh VM with an empty package folder, so without a cache every restore downloads everything.
+- My agent is self-hosted and keeps its global packages folder (`%USERPROFILE%\.nuget\packages`) between runs, so packages are already local after the first build. On a single self-hosted agent, `Cache@2` could even be slower: it packs, uploads and downloads an archive, while `dotnet restore` would find the files locally.
+- What a cache would still add on a self-hosted setup: a shared cache for a pool of several agents, a clean package set per dependency state, and less load on the internal feed.
+- A homemade cache (zip the folder, publish it as a build artifact, download it in the next run) adds moving parts for no gain over the local folder.
+
+**The same effect without the pipeline, if I want the timings**
+
+On my own PC, not on the build agent (clearing the agent's folder slows down everyone's next build):
+
+```powershell
+dotnet nuget locals global-packages --clear
+Measure-Command { dotnet restore App.sln }   # cold: everything is downloaded
+Measure-Command { dotnet restore App.sln }   # warm: global folder hit
+```
+
+Docs: [Cache task](https://learn.microsoft.com/en-us/azure/devops/pipelines/tasks/reference/cache-v2), [Pipeline caching](https://learn.microsoft.com/en-us/azure/devops/pipelines/release/caching), [Branch policies (Server 2019)](https://learn.microsoft.com/en-us/azure/devops/repos/git/branch-policies?view=azure-devops-2019).
 
 ## Exercise 5
 
