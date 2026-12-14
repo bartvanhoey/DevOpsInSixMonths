@@ -2,7 +2,7 @@
 
 # Week 2 - Pipelines as code: notes
 
-**Status:** In progress
+**Status:** Done. Exercises 1, 2 and 4 done (adapted to my real pipeline on Azure DevOps Server 2019); exercises 3 and 5 skipped.
 
 ## Exercise 1
 
@@ -433,4 +433,12 @@ Docs: [Cache task](https://learn.microsoft.com/en-us/azure/devops/pipelines/task
 
 > Shared template repo and a hardened pipeline.
 
-_Commands, results, what surprised me._
+**Status:** Skipped. I did not want to add an extra repo: a template repo is shared infrastructure, and with one app using these templates it would only be versioning practice. Nothing in the pipeline was changed.
+
+What I would have found on Server 2019, if I pick it up again:
+
+- Templates from another repo (`resources: repositories`, pinned with `ref: refs/tags/v1.0.0`) should work, but were not tested.
+- Environment authorisation and the stretch (`extends` with a required-template check) arrived with Server 2020, so they are not possible here.
+- Restrictions that should work without a new repo: "Allow access to all pipelines" off on the variable group, and a review of the project's Build Service permissions under Repos → ⋯ → Security.
+
+Docs: [Templates from other repositories (Server 2019)](https://learn.microsoft.com/en-us/azure/devops/pipelines/process/templates?view=azure-devops-2019#using-other-repositories), [Git repository permissions](https://learn.microsoft.com/en-us/azure/devops/repos/git/set-git-repository-permissions?view=azure-devops-2019).
