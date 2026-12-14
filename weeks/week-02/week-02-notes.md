@@ -345,13 +345,13 @@ Docs: [Variable groups](https://learn.microsoft.com/en-us/azure/devops/pipelines
 
 > NuGet caching and PR validation.
 
-**Status:** In progress. Parts 1–2 (NuGet cache) skipped: `Cache@2` does not exist on my server. Part 3 (branch policy on `main`) in progress: build validation is set up; the reviewer policy and the direct-push test are open. Then part 4 (PR builds skip the deploy stages).
+**Status:** In progress. Parts 1–2 (NuGet cache) skipped: `Cache@2` does not exist on my server. Part 3 (branch policy on `main`) done. Part 4 (PR builds skip the deploy stages) is next.
 
 | Part | On Azure DevOps Server 2019 | Result |
 | --- | --- | --- |
 | 1. `Cache@2` step for the NuGet packages folder | Pipeline caching arrived with Server 2020 | Skipped |
 | 2. Restore timings, cache miss and cache hit | Depends on part 1 | Skipped. Optional on my own PC, see below |
-| 3. Branch policy on `main`: build validation, a reviewer, no direct push | Branch policies exist | Build validation done; reviewer and push test open |
+| 3. Branch policy on `main`: build validation, a reviewer, no direct push | Branch policies exist | Done: build validation required, 1 reviewer (self-approval allowed), direct push to `main` rejected |
 | 4. PR builds skip the deploy stages | A runtime `condition:` on `Build.Reason` works; only `${{ if }}` under `variables:` fails here | Open |
 
 **Why skipping the cache is not a real loss here**
@@ -371,7 +371,7 @@ Measure-Command { dotnet restore App.sln }   # cold: everything is downloaded
 Measure-Command { dotnet restore App.sln }   # warm: global folder hit
 ```
 
-**Part 3: build validation on `main`**
+**Part 3: branch policy on `main`**
 
 Set up under Repos → Branches → `main` → ⋯ → Branch policies → Buildüberprüfung (build validation):
 
@@ -383,12 +383,21 @@ Set up under Repos → Branches → `main` → ⋯ → Branch policies → Build
 | Ablaufdatum (expiration) | Sofort, wenn `main` aktualisiert wird (immediately when `main` is updated) | A green build stops counting as soon as something else is merged into `main`, and a new build is queued |
 | Trigger | Automatisch (automatic) | Starts on PR creation and on every push to the PR branch |
 
+And under Minimale Anzahl von Prüfern erforderlich (require a minimum number of reviewers):
+
+| Setting | Value | What it does |
+| --- | --- | --- |
+| Minimum number of reviewers | 1 | A PR needs one approval before it can be completed |
+| Requestors may approve their own changes | On | I can approve my own PR, so the build is the real gate; a second pair of eyes is a habit, not a rule |
+
 **What I learned**
 
 - The validation build does not build my branch on its own: it builds a temporary merge commit of the branch and the current `main` (`refs/pull/<id>/merge`), so it tests `main` as it would look after the merge.
 - Why "immediately" expiration: two PRs can each be green on their own and still break `main` together (one renames a method, the other adds a call to the old name). With expiration, the second PR is rebuilt against the first one's changes. The cost is more rebuilds in a busy repo.
 - The policy list shows the expiration as "Fixer Ablauf"; the actual option is only visible when the policy is opened.
 - On Server 2019 the YAML `pr:` trigger is ignored for Azure Repos: PR builds come only from this branch policy.
+- Self-approval is a trade-off: it keeps me unblocked when no colleague is around, but it means the reviewer policy only records an approval and does not force a review. Turn it off once someone else regularly reviews my PRs.
+- Test: a direct `git push origin main` was rejected as expected, so changes reach `main` only through a pull request.
 
 Docs: [Cache task](https://learn.microsoft.com/en-us/azure/devops/pipelines/tasks/reference/cache-v2), [Pipeline caching](https://learn.microsoft.com/en-us/azure/devops/pipelines/release/caching), [Branch policies (Server 2019)](https://learn.microsoft.com/en-us/azure/devops/repos/git/branch-policies?view=azure-devops-2019).
 
