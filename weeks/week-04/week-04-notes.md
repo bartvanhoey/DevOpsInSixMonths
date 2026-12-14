@@ -33,3 +33,9 @@ _Commands, results, what surprised me._
 > A container by hand and the mapping to runc.
 
 _Commands, results, what surprised me._
+
+## Exercise 6 (optional)
+
+> Stretch: blue-green deployment without containers.
+
+_Commands, results, what surprised me._

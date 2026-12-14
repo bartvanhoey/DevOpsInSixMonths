@@ -20,6 +20,7 @@ sudo apt install -y util-linux libcap2-bin stress-ng
 | 3 | systemd resource control | 2 |
 | 4 | Capabilities and seccomp | 3 |
 | 5 | A container by hand and the mapping to runc | 4 + 5 |
+| 6 (optional) | Stretch: blue-green deployment without containers | 2 |
 
 ## Exercise 1: Namespaces with unshare, nsenter and lsns
 
@@ -201,3 +202,65 @@ sudo systemd-run --scope -p MemoryMax=100M -p CPUQuota=50% -p TasksMax=20 \
 - `runc spec` needs `runc` installed (`apt install runc`); Docker installs its own copy.
 
 **Stretch:** add `capsh --drop=...` for a few capabilities inside the container and verify with `grep Cap /proc/self/status`.
+
+## Exercise 6 (optional stretch): Blue-green deployment without containers
+
+This one is optional and goes beyond the week's topic. It applies systemd units (Session 2) to a release pattern you will meet again with Argo Rollouts in [week 24](../week-24/week-24-release-safety.md). **Blue-green** means two full copies of the app run side by side. One of them gets live traffic. You deploy to the idle copy, test it, then switch all traffic to it in one step, and you can switch back just as fast. Read Martin Fowler's [BlueGreenDeployment](https://martinfowler.com/bliki/BlueGreenDeployment.html) first.
+
+**Task:**
+
+1. On the Pi, write a systemd **template unit** `myapp@.service` so that `myapp@blue` and `myapp@green` run the same app from their own release folder on their own port (for example 8081 and 8082). The app can be as small as `python3 -m http.server` serving a folder that contains `version.txt` and `health`, or the .NET app from week 2 published for `linux-arm64`.
+2. Put nginx in front as the switch. It listens on one port (for example 8080) and passes traffic to the port of the live colour.
+3. Write `scripts/deploy.sh <release-dir>` in your lab repo that:
+   - finds out which colour is live and picks the other one,
+   - copies the release into a new folder for that colour and points its `current` symlink at it,
+   - restarts that colour's unit and smoke-tests it **on its own port** (health returns 200 and `version.txt` shows the new version),
+   - switches nginx only when the smoke test passes, and exits non-zero without switching when it fails,
+   - leaves the old colour running so you can switch back.
+4. Add `scripts/rollback.sh` (or `deploy.sh --rollback`) that switches traffic back to the other colour without deploying anything.
+
+```ini
+# /etc/systemd/system/myapp@.service (a starting point)
+[Unit]
+Description=myapp (%i)
+After=network-online.target
+
+[Service]
+User=myapp
+EnvironmentFile=/etc/myapp/%i.env
+WorkingDirectory=/opt/myapp/%i/current
+ExecStart=/usr/bin/python3 -m http.server ${PORT} --bind 127.0.0.1
+Restart=on-failure
+MemoryMax=64M
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+# watch for failed requests while you deploy, in a second terminal
+for i in $(seq 300); do
+  curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/version.txt
+  sleep 0.1
+done | sort | uniq -c
+```
+
+**Done when:**
+
+- `systemctl status 'myapp@*'` shows both colours running, each from its own release folder.
+- A deploy of a new version switches traffic, and the curl loop running during the deploy shows only `200` responses.
+- A deploy of a release with a broken `health` fails the smoke test, exits non-zero, and `curl localhost:8080/version.txt` still shows the old version.
+- A rollback switches back in a few seconds and needs no new deploy.
+- Both scripts pass `shellcheck`, and your notes explain what would break if the app had a database with a schema change in the new version.
+
+**Hints:**
+
+- Create the service user first: `sudo useradd --system --no-create-home myapp`. `/etc/myapp/blue.env` holds one line, `PORT=8081`.
+- `%i` in a template unit is the instance name (`blue` or `green`). See `systemd.unit(5)` ([man page](https://man.archlinux.org/man/systemd.unit.5)), section "Specifiers".
+- An easy way to know which colour is live: two small nginx files `upstream-blue.conf` and `upstream-green.conf`, and a symlink `upstream-active.conf` that nginx includes. The script reads the link with `readlink` and switches it with `ln -sfn`.
+- Always run `nginx -t` before `systemctl reload nginx`. A reload lets running requests finish, which is why the curl loop shows no failures. A restart would drop them. See [Controlling nginx](https://nginx.org/en/docs/control.html) and the [upstream module](https://nginx.org/en/docs/http/ngx_http_upstream_module.html).
+- After `systemctl restart`, the app may need a moment before it answers. Retry the smoke test a few times with a short sleep before you call it failed.
+- Keep nginx off port 80 on the Pi: k3s (week 6) brings Traefik, which wants ports 80 and 443.
+- Both colours run at the same time, so this pattern needs double the memory. `MemoryMax` keeps that cost visible and limited.
+
+**Stretch:** let the script scale down the old colour (`systemctl stop`) only after a delay, the way Argo Rollouts' `scaleDownDelaySeconds` does, and record the memory use of both colours during the switch with `systemd-cgtop`. Keep the numbers for week 24.

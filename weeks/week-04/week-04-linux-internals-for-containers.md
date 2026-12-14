@@ -28,6 +28,7 @@
 | 3 | Capabilities, seccomp and AppArmor | 1 h | 4 |
 | 4 | overlayfs, chroot and the pieces of an image | 1.5 h | 5 (part 1) |
 | 5 (weekend) | Build a container by hand and map it to runc | 1.5-2 h | 5 + deliverable |
+| Optional | Stretch: blue-green deployment with systemd and nginx | 2-3 h | 6 |
 
 ## Session 1: Namespaces (Exercise 1)
 
