@@ -345,14 +345,14 @@ Docs: [Variable groups](https://learn.microsoft.com/en-us/azure/devops/pipelines
 
 > NuGet caching and PR validation.
 
-**Status:** In progress. Parts 1–2 (NuGet cache) skipped: `Cache@2` does not exist on my server. Part 3 (branch policy on `main`) done. Part 4 (PR builds skip the deploy stages) is next.
+**Status:** In progress. Parts 1–2 (NuGet cache) skipped: `Cache@2` does not exist on my server. Part 3 (branch policy on `main`) done. Part 4 (PR builds skip the deploy stages): decided, no pipeline change needed; one PR run still to check.
 
 | Part | On Azure DevOps Server 2019 | Result |
 | --- | --- | --- |
 | 1. `Cache@2` step for the NuGet packages folder | Pipeline caching arrived with Server 2020 | Skipped |
 | 2. Restore timings, cache miss and cache hit | Depends on part 1 | Skipped. Optional on my own PC, see below |
 | 3. Branch policy on `main`: build validation, a reviewer, no direct push | Branch policies exist | Done: build validation required, 1 reviewer (self-approval allowed), direct push to `main` rejected |
-| 4. PR builds skip the deploy stages | A runtime `condition:` on `Build.Reason` works; only `${{ if }}` under `variables:` fails here | Open |
+| 4. PR builds skip the deploy stages | A runtime `condition:` on `Build.Reason` works; only `${{ if }}` under `variables:` fails here | Decided: already true by the deploy stage's branch condition. Open: confirm on a PR run |
 
 **Why skipping the cache is not a real loss here**
 
@@ -398,6 +398,34 @@ And under Minimale Anzahl von Prüfern erforderlich (require a minimum number of
 - On Server 2019 the YAML `pr:` trigger is ignored for Azure Repos: PR builds come only from this branch policy.
 - Self-approval is a trade-off: it keeps me unblocked when no colleague is around, but it means the reviewer policy only records an approval and does not force a review. Turn it off once someone else regularly reviews my PRs.
 - Test: a direct `git push origin main` was rejected as expected, so changes reach `main` only through a pull request.
+
+**Part 4: PR builds do not deploy, merges into `dev` do**
+
+What I want: a PR into `dev` that is green and completed ends up on the Dev server automatically. That already works, in two runs of the same pipeline:
+
+| | PR build (validation build) | CI build |
+| --- | --- | --- |
+| Started by | The build validation policy, on PR creation and every push to the PR branch | The YAML `trigger:`, when a commit lands on `dev` or `main` |
+| Code | A temporary merge of the PR branch and the target (`refs/pull/<id>/merge`) | The real commit on the branch |
+| `Build.Reason` | `PullRequest` | `IndividualCI` or `BatchedCI` |
+| Job | Answer "is this safe to merge?" and unlock **Complete** | Build what is really on the branch; on `dev` also deploy |
+| Deploys | No | Yes, on `dev` |
+
+The deploy stage template already has `condition: and(succeeded(), eq(variables['Build.SourceBranch'], '<branch>'))`. A PR build's source branch is `refs/pull/<id>/merge`, never `refs/heads/dev`, so it skips the deploy without an extra `Build.Reason` check.
+
+Decision: deploy after the merge, never the PR build itself, because:
+
+- The Dev server would run code that is on no branch and may still be rejected or changed.
+- Two open PRs would overwrite each other on the one Dev server.
+- A deploying PR build needs the deploy key, so any unreviewed code in a PR could read it.
+- Per-PR environments ("review apps") need Environments, which Server 2019 does not have.
+
+The cost: merged code is built twice, in the PR and again on `dev`. Reusing the PR build's output would need pipeline artifacts, also missing on Server 2019.
+
+Still to do:
+
+- Open a PR run in the run list and confirm it shows the Build stage only.
+- Give `dev` the same build validation policy as `main`, so everything that reaches the Dev server was built first.
 
 Docs: [Cache task](https://learn.microsoft.com/en-us/azure/devops/pipelines/tasks/reference/cache-v2), [Pipeline caching](https://learn.microsoft.com/en-us/azure/devops/pipelines/release/caching), [Branch policies (Server 2019)](https://learn.microsoft.com/en-us/azure/devops/repos/git/branch-policies?view=azure-devops-2019).
 
