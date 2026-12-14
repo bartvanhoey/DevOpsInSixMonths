@@ -441,4 +441,4 @@ What I would have found on Server 2019, if I pick it up again:
 - Environment authorisation and the stretch (`extends` with a required-template check) arrived with Server 2020, so they are not possible here.
 - Restrictions that should work without a new repo: "Allow access to all pipelines" off on the variable group, and a review of the project's Build Service permissions under Repos → ⋯ → Security.
 
-Docs: [Templates from other repositories (Server 2019)](https://learn.microsoft.com/en-us/azure/devops/pipelines/process/templates?view=azure-devops-2019#using-other-repositories), [Git repository permissions](https://learn.microsoft.com/en-us/azure/devops/repos/git/set-git-repository-permissions?view=azure-devops-2019).
+Docs: [Templates from other repositories (Server 2019)](https://learn.microsoft.com/en-us/azure/devops/pipelines/process/templates?view=azure-devops-2019#store-templates-in-other-repositories), [Git repository permissions](https://learn.microsoft.com/en-us/azure/devops/repos/git/set-git-repository-permissions?view=azure-devops-2019).
