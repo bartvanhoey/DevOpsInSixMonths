@@ -6,7 +6,7 @@
 
 ## Linux perf analysis in 60 seconds
 
-Source: *Systems Performance* (2nd ed.), section 1.10.1, Table 1.1. Run these in order during the first minute of a performance problem, before you dig deeper. Commands ending in `1` print a line every second: stop with `Ctrl+C`. `mpstat`, `pidstat`, `iostat` and `sar` come from the `sysstat` package (`sudo apt install sysstat`).
+Source: _Systems Performance_ (2nd ed.), section 1.10.1, Table 1.1. Run these in order during the first minute of a performance problem, before you dig deeper. Commands ending in `1` print a line every second: stop with `Ctrl+C`. `mpstat`, `pidstat`, `iostat` and `sar` come from the `sysstat` package (`sudo apt install sysstat`).
 
 | # | Command | What it shows | What to check | Book section |
 | --- | --- | --- | --- | --- |
