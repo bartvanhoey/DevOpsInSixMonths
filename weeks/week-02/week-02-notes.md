@@ -19,7 +19,7 @@ The resulting pipeline and its Dev deploy stage, anonymised, are in [ex1-sample-
 | Display names that say what a step produces: "Package App (dotnet publish)" and "Upload artifact: …", so packaging and uploading cannot be mixed up | All steps | Now | Done on the sample page and in the real pipeline ("Package: …", "Upload: …") |
 | `serverHost: '$(deployHost)'` instead of typing the server address twice | Deploy template | Exercise 2 | Done in `deploy-stage.yml`: the address is a parameter, set once as the stage variable `deployHost` |
 | `workspace: clean: outputs` on both jobs; today only the build job cleans `bin`/`obj` | Both jobs | Exercise 2 (gap row 4) | Done: PowerShell clean step removed, both jobs clean their outputs |
-| `--no-build` on `dotnet test`, so the tests are compiled once | Test job | Exercise 4 (gap row 5) | Open |
+| `--no-build` on `dotnet test`, so the tests are compiled once | Test job | Exercise 4 (gap row 5) | Won't do: the build step right before it uses the same configuration, so `dotnet test` only runs an incremental up-to-date check, a few seconds |
 | Remove `includePreviewVersions: true`: .NET 10 is released, and it can pull in a preview SDK unnoticed | `build-setup.yml`, `rollout-steps.yml` | Now | Done in `build-setup.yml` (log shows a 10.0.x SDK, no preview); `rollout-steps.yml` open |
 | Check whether `NuGetToolInstaller@1` is needed: `dotnet restore` does not use `nuget.exe` | `build-setup.yml` | Now | Done: removed, restore still green, so it was unused |
 | The long-paths registry step writes to `HKLM` and needs an admin agent; with a non-admin agent it belongs in the agent setup | `build-setup.yml` | Exercise 3 | Open: Exercise 3 skipped, agent account not checked |
@@ -50,7 +50,7 @@ Prod              separate pipeline (azure-pipelines-deploy.yml), started manual
 | Dev package stays on the agent's disk instead of being a pipeline artifact (build once, deploy many) | Low while the `Default` pool has one agent; breaks with a second agent | Exercise 1 | Done: build artifact + REST download, verified by a deploy to the Dev server after a merge into `dev` |
 | `paketBauen` is a loose variable; as a boolean runtime parameter it would be a checkbox, checked at queue time | None: convenience and input checking | Exercise 2 | Open |
 | PowerShell cleanup step could become `workspace: clean: outputs` on the job | None: tidier, not safer | Exercise 2 | Done: `workspace: clean: outputs` on both jobs, verified in a green run |
-| No NuGet cache, `dotnet test` rebuilds (no `--no-build`), no PR validation build | None: costs time; a PR build catches bugs before they merge | Exercise 4 | Open |
+| No NuGet cache, `dotnet test` rebuilds (no `--no-build`), no PR validation build | None: costs time; a PR build catches bugs before they merge | Exercise 4 | PR validation done on `main` and `dev`; NuGet cache skipped (no `Cache@2` on Server 2019); `--no-build` won't do (see the improvements table) |
 
 **Fix for the first gap:** the build job waits for the tests, so a red test skips it and no artifact is published.
 
@@ -345,14 +345,14 @@ Docs: [Variable groups](https://learn.microsoft.com/en-us/azure/devops/pipelines
 
 > NuGet caching and PR validation.
 
-**Status:** In progress. Parts 1–2 (NuGet cache) skipped: `Cache@2` does not exist on my server. Part 3 (branch policy on `main`) done. Part 4 (PR builds skip the deploy stages): decided, no pipeline change needed; one PR run still to check.
+**Status:** Done. Parts 1–2 (NuGet cache) skipped: `Cache@2` does not exist on my server. Part 3 (branch policies on `main` and `dev`) and part 4 (PR builds skip the deploy stages) done. `--no-build` on `dotnet test` (gap row 5) closed as won't do.
 
 | Part | On Azure DevOps Server 2019 | Result |
 | --- | --- | --- |
 | 1. `Cache@2` step for the NuGet packages folder | Pipeline caching arrived with Server 2020 | Skipped |
 | 2. Restore timings, cache miss and cache hit | Depends on part 1 | Skipped. Optional on my own PC, see below |
 | 3. Branch policy on `main`: build validation, a reviewer, no direct push | Branch policies exist | Done: build validation required, 1 reviewer (self-approval allowed), direct push to `main` rejected |
-| 4. PR builds skip the deploy stages | A runtime `condition:` on `Build.Reason` works; only `${{ if }}` under `variables:` fails here | Decided: already true by the deploy stage's branch condition. Open: confirm on a PR run |
+| 4. PR builds skip the deploy stages | A runtime `condition:` on `Build.Reason` works; only `${{ if }}` under `variables:` fails here | Done: already true by the deploy stage's branch condition, confirmed on a PR run (Build stage only) |
 
 **Why skipping the cache is not a real loss here**
 
@@ -422,10 +422,10 @@ Decision: deploy after the merge, never the PR build itself, because:
 
 The cost: merged code is built twice, in the PR and again on `dev`. Reusing the PR build's output would need pipeline artifacts, also missing on Server 2019.
 
-Still to do:
+Checked:
 
-- Open a PR run in the run list and confirm it shows the Build stage only.
-- Give `dev` the same build validation policy as `main`, so everything that reaches the Dev server was built first.
+- A PR run in the run list shows the Build stage only.
+- `dev` has the same build validation policy as `main`, so everything that reaches the Dev server was built first.
 
 Docs: [Cache task](https://learn.microsoft.com/en-us/azure/devops/pipelines/tasks/reference/cache-v2), [Pipeline caching](https://learn.microsoft.com/en-us/azure/devops/pipelines/release/caching), [Branch policies (Server 2019)](https://learn.microsoft.com/en-us/azure/devops/repos/git/branch-policies?view=azure-devops-2019).
 
