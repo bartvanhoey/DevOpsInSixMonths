@@ -15,6 +15,12 @@ This repo is the second step after [LinuxInSixMonths](https://github.com/bartvan
   - **The exercises** (`week-NN-exercises.md`): hands-on tasks. Each has a "done when" check, hints, and a stretch goal. Infrastructure work usually has more than one right answer, so you get checks and hints instead of one fixed solution.
   - **Your notes** (`week-NN-notes.md`): a template for commands, results and what surprised you.
   - **Your walkthroughs** (`walkthroughs/`, optional): longer step-by-step write-ups, one per exercise, named `exN-<topic>.md` (`exNa-`, `exNb-` when an exercise has more than one), and reading notes with one file per book chapter, named `chNN-<topic>.md`. The notes file links to them, so the week folder itself stays at three files.
+- **Keep tasks and results apart.** This works the same in every week:
+  1. The exercises file holds only the tasks. Do not add your steps, output or answers to it.
+  2. Write the steps, commands, output and conclusions in `walkthroughs/exN-<topic>.md`. Start it with links to the week file, your notes and the exercise, then a `# Week N - <title>` heading. A short result can go straight in the notes instead.
+  3. In the notes, add the exercise under `## Exercises` with its status, the result in a few sentences and a link to the walkthrough.
+
+  [Week 3, exercise 1](weeks/week-03/walkthroughs/ex1-cpu-load.md) is an example. The website adds new walkthroughs to the sidebar by itself.
 - **Learn by doing real work.** Every week ends with a deliverable you can show. If you can only read about it, you have not finished the week.
 - **Keep one lab repo** (manifests, Terraform, playbooks, dashboards, runbooks) next to this one. It becomes your portfolio. Your cheat sheet is [cheatsheet.md](cheatsheet.md).
 - **Use your job as the lab.** Your on-prem Azure DevOps setup is the training ground: measure DORA metrics there, add OpenTelemetry to one app, define an SLO for one service.

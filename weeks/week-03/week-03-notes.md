@@ -145,3 +145,13 @@ The methods, from weakest to most useful:
 - Talk about latency, and look at percentiles and distributions instead of averages.
 - Treat about 60% utilization as a warning level for queueing resources such as disks, not 100%.
 - Remove or reduce work before you tune or buy hardware.
+
+## Exercises
+
+### Exercise 1
+
+> CPU load: utilization vs saturation.
+
+**Status:** Done on WSL2; the Pi run is postponed (no Pi available). With 32 and with 64 workers the CPUs were about 100% busy, but only the 64-worker run was saturated: `r` stayed around 64 on 32 CPUs. One single-threaded worker filled one CPU while the average showed 3%. PSI is not available on this WSL2 kernel.
+
+The full write-up, with every command, its output and what it means, is in [ex1-cpu-load.md](walkthroughs/ex1-cpu-load.md).
